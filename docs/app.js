@@ -7,17 +7,29 @@ const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(
 const at = s => { const [h, m] = s.split(':').map(Number); return new Date().setHours(h, m, 0, 0); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-const fresh = () => ({ day: today(), items: [], hardStop: '19:00', quiet: {}, log: [] });
+const SAMPLE = [['Deep work', -55, -10, 'must'], ['Email catch-up', -10, 20, 'must'], ['Team call', 30, 60, 'fixed'],
+  ['Write report', 60, 120, 'must'], ['Tidy desk', 120, 140, 'nice']];
+// Puts back the real day, including settings and re-plan counts.
+function exitSample() {
+  if (state.backup) Object.assign(state, state.backup, { backup: null });
+}
+const fresh = () => ({ day: today(), items: [], hardStop: '19:00', quiet: {}, log: [], backup: null });
 let state = fresh();
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
     if (saved && Array.isArray(saved.items)) state = { ...fresh(), ...saved };
   } catch (e) { /* storage unavailable: keep in memory */ }
+  // A sample started before backups existed has nothing to restore: exiting clears it.
+  const titles = list => list.map(i => i.title).sort().join('|');
+  if (!state.backup && titles(state.items) === titles(SAMPLE.map(([title]) => ({ title }))))
+    state.backup = { items: [], hardStop: '19:00', quiet: {}, log: state.log };
   newDay();
 }
 function newDay() {
-  if (state.day !== today()) state = { ...state, day: today(), items: [], quiet: {} };
+  if (state.day === today()) return;
+  if (state.backup) exitSample();
+  state = { ...state, day: today(), items: [], quiet: {} };
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); $('storage').hidden = true; }
@@ -124,6 +136,8 @@ function render() {
   const now = Date.now();
   renderNow(now); renderCard(now); renderList();
   $('hardstop').value = state.hardStop;
+  $('sampleBar').hidden = !state.backup;
+  $('sample').textContent = state.backup ? 'Restart sample' : 'Try sample day';
 }
 
 let editing = null;
@@ -205,7 +219,7 @@ const TOUR = [
   ['1. Add your day', '<p>Tap <b>Add event</b>. Give it a name, start time, length in minutes and type:</p><ul><li><b>Flexible</b>: can move later, like emails or tidying. “Must” and “nice” are labels for you; both move the same way.</li><li><b>Fixed</b>: never moves, like a meeting or appointment.</li></ul><p>Set <b>Hard stop</b> to the time you want to finish by.</p>'],
   ['2. Follow the bar', '<p>The bar under <b>NOW</b> shrinks as your time runs out. It appears for flexible events.</p><p>Tap <b>Done</b> when you finish.</p>'],
   ['3. If you run over', '<p>When time is up, you can tap <b>I finished</b> or <b>Re-plan now</b>. After 5 minutes, a new plan appears:</p><ul><li><b>Accept</b>: use the new times.</li><li><b>Adjust</b>: change them first.</li><li><b>Not now</b>: hide it for 15 minutes.</li><li><b>I already finished</b>: mark it done.</li></ul><p>Anything that can\'t finish by your hard stop shows <b>Did not fit</b>.</p>'],
-  ['Good to know', '<ul><li>Tap any event in <b>Today</b> to edit or delete it.</li><li>Tempora can\'t alert you while it\'s closed, so open it to check.</li><li>It doesn\'t connect to your calendar. Events clear each new day.</li><li>To install on iPhone: in Safari, tap Share, then Add to Home Screen.</li></ul><p><b>Try sample day</b> starts with one task already 10 minutes over, so you can practise.</p>']
+  ['Good to know', '<ul><li>Tap any event in <b>Today</b> to edit or delete it.</li><li>Tempora can\'t alert you while it\'s closed, so open it to check.</li><li>It doesn\'t connect to your calendar. Events clear each new day.</li><li>To install on iPhone: in Safari, tap Share, then Add to Home Screen.</li></ul><p><b>Try sample day</b> starts with one task already 10 minutes over, so you can practise. Tap <b>Exit sample day</b> to go back to your own.</p>']
 ];
 const SEEN = 'tempora.tourSeen';
 let step = 0;
@@ -230,17 +244,21 @@ $('tour').addEventListener('close', () => { try { localStorage.setItem(SEEN, '1'
 
 $('add').onclick = () => openEditor(null);
 $('sample').onclick = () => {
-  if (state.items.length && !confirm('Replace today\'s events with a sample day?')) return;
+  if (!state.backup) {
+    const { items, hardStop, quiet, log } = state;
+    state.backup = JSON.parse(JSON.stringify({ items, hardStop, quiet, log }));
+  }
   const base = Math.floor(Date.now() / 60000) * 60000;
   // The first block ended 10 minutes ago, so the re-plan card shows straight away.
-  state.items = [['Deep work', -55, -10, 'must'], ['Email catch-up', -10, 20, 'must'], ['Team call', 30, 60, 'fixed'],
-    ['Write report', 60, 120, 'must'], ['Tidy desk', 120, 140, 'nice']].map(([title, a, b, type]) => ({
+  state.items = SAMPLE.map(([title, a, b, type]) => ({
     id: uid(), title, start: base + a * 60000, end: base + b * 60000, flexible: type !== 'fixed',
     priority: type === 'fixed' ? 'must' : type, done: false, didNotFit: false }));
   state.hardStop = hhmm(Math.min(base + 240 * 60000, new Date().setHours(23, 59, 0, 0)));
   state.quiet = {};
   commit();
+  scrollTo(0, 0);
 };
+$('exitSample').onclick = () => { exitSample(); commit(); scrollTo(0, 0); };
 $('hardstop').onchange = e => { if (e.target.value) { state.hardStop = e.target.value; commit(); } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 

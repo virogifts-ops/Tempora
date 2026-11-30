@@ -20,6 +20,7 @@ header{display:flex;gap:10px;align-items:center}header img{width:36px;height:36p
 h2{margin:4px 0 8px;font-size:20px}h3{margin:24px 0 8px}small{display:block;color:#666}
 section,.item,dialog{background:#fff;border-radius:16px}
 #help{margin-left:auto;font-size:15px}#tourBody li{list-style:disc;margin:0 0 8px 20px}
+#sampleBar{padding:4px 16px 16px;margin-top:16px;border:2px dashed #888}
 #now,#card{padding:16px;margin-top:16px}#card{background:#1C1C1C;color:#F2F2ED}
 .bar{height:18px;background:#ddddd6;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:#1C1C1C;transition:width 1s linear}
 button,input,select{font:inherit;min-height:44px}
@@ -39,6 +40,7 @@ fieldset{border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <main>
 <header><img src="favicon.svg" alt=""><h1>Tempora</h1><button type="button" id="help">How it works</button></header>
 <p id="storage" class="warn" hidden>This browser isn't saving your changes.</p>
+<section id="sampleBar" hidden><p><b>You're in the sample day.</b> Anything you change here is discarded when you exit.</p><button type="button" id="exitSample" class="primary">Exit sample day</button></section>
 <section id="now"></section>
 <section id="card" aria-live="polite" hidden></section>
 <h3>Today</h3>
