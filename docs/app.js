@@ -262,6 +262,9 @@ $('exitSample').onclick = () => { exitSample(); commit(); scrollTo(0, 0); };
 $('hardstop').onchange = e => { if (e.target.value) { state.hardStop = e.target.value; commit(); } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
+// iOS Safari can ignore the viewport zoom settings, so also cancel pinch and double-click zoom.
+for (const type of ['gesturestart', 'gesturechange', 'dblclick'])
+  document.addEventListener(type, e => e.preventDefault(), { passive: false });
 load(); render();
 let seen = false;
 try { seen = !!localStorage.getItem(SEEN); } catch (e) {}

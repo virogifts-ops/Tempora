@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Tempora</title>
 <meta name="description" content="A progress bar for your day, with a new plan when you run over.">
 <link rel="icon" href="favicon.ico" sizes="48x48">
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tempora">
 <style>
-*{box-sizing:border-box}[hidden]{display:none!important}
+*{box-sizing:border-box;touch-action:pan-x pan-y}html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:hidden}[hidden]{display:none!important}
 body{margin:0;background:#F2F2ED;color:#1C1C1C;font:17px/1.4 -apple-system,system-ui,sans-serif}
 main{max-width:32rem;margin:auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 32px)}
 header{display:flex;gap:10px;align-items:center}header img{width:36px;height:36px}h1{margin:0;font-size:24px}
@@ -33,7 +33,9 @@ ul{list-style:none;padding:0;margin:8px 0}#card li{display:flex;justify-content:
 .item b{overflow-wrap:anywhere}.item em{font-style:normal;color:#666;font-size:14px;white-space:nowrap}
 dialog{border:0;width:min(92vw,28rem);color:#1C1C1C}dialog::backdrop{background:#0008}
 label{display:block;margin:8px 0}input:not([type=checkbox]),select{width:100%;padding:8px;border:1px solid #aaa;border-radius:10px;background:#fff}
-fieldset{border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
+input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;height:48px;line-height:30px;text-align:center;color:#1C1C1C}
+input[type=time]::-webkit-date-and-time-value{text-align:center;margin:0}
+fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 </style>
 </head>
 <body>
