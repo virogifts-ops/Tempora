@@ -30,6 +30,7 @@ final class MockCalendarService: CalendarService {
     }
 
     static func sample(now: Date) -> [CalendarEvent] {
+        let now = Date(timeIntervalSinceReferenceDate: (now.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60)
         func event(_ id: String, _ title: String, _ from: Double, _ to: Double, _ flexible: Bool) -> CalendarEvent {
             CalendarEvent(id: id, calendarId: "primary", title: title,
                           start: now.addingTimeInterval(from * 60), end: now.addingTimeInterval(to * 60),

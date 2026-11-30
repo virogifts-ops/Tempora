@@ -13,6 +13,8 @@ enum ReplanningEngine {
                        fixedEvents: [FixedEvent],
                        now: Date,
                        hardStop: Date) -> [FlexibleBlock] {
+        // Whole minutes, like calendar events: stray seconds must not push a block past a wall.
+        let now = Date(timeIntervalSinceReferenceDate: (now.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60)
         let ordered = blocks.sorted { ($0.start, $0.id) < ($1.start, $1.id) }
         guard let anchorIndex = ordered.firstIndex(where: {
             !$0.isDone && !$0.didNotFit && now > $0.end

@@ -14,6 +14,13 @@ Time blindness turns a careful calendar into fiction by mid-day. Tempora is an a
 
 Not in v1: AI task breakdown, Android, capacity-based routines, drag-and-drop, social features.
 
+## Web app
+**https://virogifts-ops.github.io/Tempora/** (source in `docs/`). On iPhone: Safari → Share → Add to Home Screen.
+
+Add events by hand or try the sample day. It has a progress bar, Done, overrun detection and Accept / Adjust / Not now. Data stays on the device and events clear each new day. It has no Google Calendar sync, background alerts, Lock Screen Live Activity or widgets.
+
+The sections below describe the native iOS project.
+
 ## Run it
 Needs Xcode 15 or later; iOS 17 or later.
 
@@ -53,9 +60,6 @@ v1 writes only single, non-recurring events. Check Google's OAuth verification r
 
 ## Validation metric
 Success: the user accepts at least one re-plan a day without abandoning the app. `replanAccepted` and `replanDismissed` are logged on device only; today's counts appear in the summary. Days with no overrun produce no proposal, and retention isn't measured by these two events.
-
-## Project page
-`docs/` holds a landing page with favicons. In GitHub: Settings → Pages → Deploy from a branch → `main` / `docs`.
 
 ## Name
 "Tempora" is a working name: other App Store apps already use it. Check App Store and trademark availability before launch.
