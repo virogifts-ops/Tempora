@@ -1,0 +1,7 @@
+.DS_Store
+xcuserdata/
+DerivedData/
+build/
+*.xcconfig.local
+GoogleService-Info.plist
+client_secret*.json
