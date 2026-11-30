@@ -19,6 +19,7 @@ main{max-width:32rem;margin:auto;padding:calc(env(safe-area-inset-top) + 16px) 1
 header{display:flex;gap:10px;align-items:center}header img{width:36px;height:36px}h1{margin:0;font-size:24px}
 h2{margin:4px 0 8px;font-size:20px}h3{margin:24px 0 8px}small{display:block;color:#666}
 section,.item,dialog{background:#fff;border-radius:16px}
+#help{margin-left:auto;font-size:15px}#tourBody li{list-style:disc;margin:0 0 8px 20px}
 #now,#card{padding:16px;margin-top:16px}#card{background:#1C1C1C;color:#F2F2ED}
 .bar{height:18px;background:#ddddd6;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:#1C1C1C;transition:width 1s linear}
 button,input,select{font:inherit;min-height:44px}
@@ -36,12 +37,12 @@ fieldset{border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 </head>
 <body>
 <main>
-<header><img src="favicon.svg" alt=""><h1>Tempora</h1></header>
+<header><img src="favicon.svg" alt=""><h1>Tempora</h1><button type="button" id="help">How it works</button></header>
 <p id="storage" class="warn" hidden>This browser isn't saving your changes.</p>
 <section id="now"></section>
 <section id="card" aria-live="polite" hidden></section>
 <h3>Today</h3>
-<p id="empty">Add your first event, or try a sample day.</p>
+<p id="empty">Nothing here yet. Tap <b>Add event</b> to put in something you plan to do today, or <b>Try sample day</b> to practise.</p>
 <ul id="list"></ul>
 <div class="row"><button id="add" class="primary">Add event</button><button id="sample">Try sample day</button></div>
 <label>Hard stop <input id="hardstop" type="time"></label>
@@ -60,6 +61,10 @@ fieldset{border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 </form></dialog>
 <dialog id="adjust"><h2>Adjust your day</h2><div id="rows"></div><p id="problem" class="warn" role="alert"></p>
 <div class="row"><button id="adjustSave" class="primary">Accept</button><button id="adjustCancel">Cancel</button></div></dialog>
+<dialog id="tour" aria-labelledby="tourTitle">
+<small id="tourCount"></small><h2 id="tourTitle" tabindex="-1" autofocus></h2><div id="tourBody"></div>
+<div class="row"><button type="button" id="tourNext" class="primary"></button><button type="button" id="tourBack">Back</button><button type="button" id="tourSample">Try sample day</button></div>
+<button type="button" id="tourSkip" class="link">Skip tutorial</button></dialog>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 </body>

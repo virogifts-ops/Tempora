@@ -199,6 +199,35 @@ $('adjustSave').onclick = () => {
 };
 $('adjustCancel').onclick = () => $('adjust').close();
 
+// First-run tutorial. Static text only, so innerHTML is safe here.
+const TOUR = [
+  ['What Tempora does', '<p>It shows how much time is left on what you\'re doing now.</p><p>If you run over, it suggests new times for the rest of your day.</p>'],
+  ['1. Add your day', '<p>Tap <b>Add event</b>. Give it a name, start time, length in minutes and type:</p><ul><li><b>Flexible</b>: can move later, like emails or tidying. “Must” and “nice” are labels for you; both move the same way.</li><li><b>Fixed</b>: never moves, like a meeting or appointment.</li></ul><p>Set <b>Hard stop</b> to the time you want to finish by.</p>'],
+  ['2. Follow the bar', '<p>The bar under <b>NOW</b> shrinks as your time runs out. It appears for flexible events.</p><p>Tap <b>Done</b> when you finish.</p>'],
+  ['3. If you run over', '<p>When time is up, you can tap <b>I finished</b> or <b>Re-plan now</b>. After 5 minutes, a new plan appears:</p><ul><li><b>Accept</b>: use the new times.</li><li><b>Adjust</b>: change them first.</li><li><b>Not now</b>: hide it for 15 minutes.</li><li><b>I already finished</b>: mark it done.</li></ul><p>Anything that can\'t finish by your hard stop shows <b>Did not fit</b>.</p>'],
+  ['Good to know', '<ul><li>Tap any event in <b>Today</b> to edit or delete it.</li><li>Tempora can\'t alert you while it\'s closed, so open it to check.</li><li>It doesn\'t connect to your calendar. Events clear each new day.</li><li>To install on iPhone: in Safari, tap Share, then Add to Home Screen.</li></ul><p><b>Try sample day</b> starts with one task already 10 minutes over, so you can practise.</p>']
+];
+const SEEN = 'tempora.tourSeen';
+let step = 0;
+function showStep(n) {
+  step = n;
+  const last = n === TOUR.length - 1;
+  $('tourCount').textContent = `${n + 1} of ${TOUR.length}`;
+  $('tourTitle').textContent = TOUR[n][0];
+  $('tourBody').innerHTML = TOUR[n][1];
+  $('tourNext').textContent = last ? 'Start using Tempora' : 'Next';
+  $('tourBack').hidden = n === 0;
+  $('tourSample').hidden = !last;
+  $('tourSkip').hidden = last;
+}
+function openTour() { showStep(0); $('tour').showModal(); $('tourTitle').focus(); }
+$('help').onclick = openTour;
+$('tourNext').onclick = () => step < TOUR.length - 1 ? showStep(step + 1) : $('tour').close();
+$('tourBack').onclick = () => showStep(step - 1);
+$('tourSkip').onclick = () => $('tour').close();
+$('tourSample').onclick = () => { $('tour').close(); $('sample').click(); };
+$('tour').addEventListener('close', () => { try { localStorage.setItem(SEEN, '1'); } catch (e) {} });
+
 $('add').onclick = () => openEditor(null);
 $('sample').onclick = () => {
   if (state.items.length && !confirm('Replace today\'s events with a sample day?')) return;
@@ -216,5 +245,8 @@ $('hardstop').onchange = e => { if (e.target.value) { state.hardStop = e.target.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
 load(); render();
+let seen = false;
+try { seen = !!localStorage.getItem(SEEN); } catch (e) {}
+if (!seen) openTour();
 setInterval(render, 10000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
