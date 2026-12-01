@@ -1,4 +1,4 @@
-const { GRACE, open, byStart, replan, expired } = Engine;
+const { GRACE, open, byStart, replan, expired, alertable, buildIcs } = Engine;
 const KEY = 'tempora.v1';
 const rung = new Set();
 const ringKey = b => `${b.id}:${b.end}`;
@@ -15,7 +15,7 @@ const SAMPLE = [['Deep work', -55, -10, 'must'], ['Email catch-up', -10, 20, 'mu
 function exitSample() {
   if (state.backup) Object.assign(state, state.backup, { backup: null });
 }
-const fresh = () => ({ day: today(), items: [], hardStop: '19:00', quiet: {}, log: [], backup: null });
+const fresh = () => ({ day: today(), items: [], hardStop: '19:00', quiet: {}, log: [], backup: null, exported: null });
 let state = fresh();
 function load() {
   try {
@@ -31,7 +31,7 @@ function load() {
 function newDay() {
   if (state.day === today()) return;
   if (state.backup) exitSample();
-  state = { ...state, day: today(), items: [], quiet: {} };
+  state = { ...state, day: today(), items: [], quiet: {}, exported: null };
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); $('storage').hidden = true; }
@@ -136,11 +136,51 @@ function renderList() {
 function render() {
   newDay();
   const now = Date.now();
-  renderNow(now); renderCard(now); renderList();
+  renderNow(now); renderCard(now); renderList(); renderCalendar(now);
   $('hardstop').value = state.hardStop;
   $('sampleBar').hidden = !state.backup;
   $('sample').textContent = state.backup ? 'Restart sample' : 'Try sample day';
 }
+
+// Out-of-app alerts go through the phone's calendar, so nothing needs a server.
+const signature = b => `${b.id}|${b.end}|${b.title}`;
+function renderCalendar(now) {
+  const sample = !!state.backup;
+  const none = !alertable(state.items, now).length;
+  $('calAdd').disabled = $('calShare').disabled = sample || none;
+  // Out of date if an alert still to ring is for something finished or changed,
+  // or an unfinished block has no matching alert.
+  const current = alertable(state.items, now).map(signature);
+  const pending = (state.exported || []).filter(s => Number(s.split('|')[1]) > now);
+  const stale = !sample && !!state.exported &&
+    (current.some(s => !state.exported.includes(s)) || pending.some(s => !current.includes(s)));
+  $('calStale').hidden = !stale;
+  $('calHint').textContent = sample ? 'Exit the sample day to create alerts.'
+    : none ? 'Add a flexible event that ends later today to create alerts.' : '';
+}
+function calendarFile() {
+  const now = Date.now();
+  const blocks = alertable(state.items, now);
+  if (!blocks.length || state.backup) return null;
+  state.exported = blocks.map(signature);
+  commit();
+  return new File([buildIcs(blocks, now)], 'tempora-alerts.ics', { type: 'text/calendar' });
+}
+function download(file) {
+  const link = el('a', { href: URL.createObjectURL(file), download: file.name });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+$('calAdd').onclick = () => { const file = calendarFile(); if (file) download(file); };
+$('calShare').onclick = async () => {
+  const file = calendarFile();
+  if (!file) return;
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { return await navigator.share({ files: [file] }); }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  download(file);
+};
 
 let editing = null;
 function openEditor(id) {
@@ -221,7 +261,7 @@ const TOUR = [
   ['1. Add your day', '<p>Tap <b>Add event</b>. Give it a name, start time, length in minutes and type:</p><ul><li><b>Flexible</b>: can move later, like emails or tidying. “Must” and “nice” are labels for you; both move the same way.</li><li><b>Fixed</b>: never moves, like a meeting or appointment.</li></ul><p>Set <b>Hard stop</b> to the time you want to finish by.</p>'],
   ['2. Follow the bar', '<p>The bar under <b>NOW</b> shrinks as your time runs out. It appears for flexible events.</p><p>Tap <b>Done</b> when you finish.</p>'],
   ['3. If you run over', '<p>When time is up, you can tap <b>I finished</b> or <b>Re-plan now</b>. After 5 minutes, a new plan appears:</p><ul><li><b>Accept</b>: use the new times.</li><li><b>Adjust</b>: change them first.</li><li><b>Not now</b>: hide it for 15 minutes.</li><li><b>I already finished</b>: mark it done.</li></ul><p>Anything that can\'t finish by your hard stop shows <b>Did not fit</b>.</p>'],
-  ['Good to know', '<ul><li>Tap any event in <b>Today</b> to edit or delete it.</li><li>Turn on <b>Sound alert</b> to hear when time is up. Keep Tempora open with the screen on: it can\'t alert you when locked or closed.</li><li>It doesn\'t connect to your calendar. Events clear each new day.</li><li>To install on iPhone: in Safari, tap Share, then Add to Home Screen.</li></ul><p><b>Try sample day</b> starts with one task already 10 minutes over, so you can practise. Tap <b>Exit sample day</b> to go back to your own.</p>']
+  ['Good to know', '<ul><li>Tap any event in <b>Today</b> to edit or delete it.</li><li>Turn on <b>Sound alert</b> to hear when time is up. Keep Tempora open with the screen on: the sound can\'t play when locked or closed. For alerts then, use <b>Create calendar alerts</b> and add the events to your calendar.</li><li>It doesn\'t connect to your calendar. Events clear each new day.</li><li>To install on iPhone: in Safari, tap Share, then Add to Home Screen.</li></ul><p><b>Try sample day</b> starts with one task already 10 minutes over, so you can practise. Tap <b>Exit sample day</b> to go back to your own.</p>']
 ];
 const SEEN = 'tempora.tourSeen';
 let step = 0;

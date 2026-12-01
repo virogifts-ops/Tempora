@@ -31,6 +31,22 @@
 
   const expired = (items, now) => items.filter(b => open(b) && now > b.end).sort(byStart)[0];
 
-  const api = { GRACE, open, byStart, replan, expired };
+  // Calendar file with one alert at the end of each unfinished flexible block.
+  const alertable = (items, now) => items.filter(b => open(b) && b.end > now).sort(byStart);
+  function buildIcs(blocks, now) {
+    const stamp = t => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const text = s => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/[\r\n]+/g, ' ');
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tempora//Alerts//EN', 'CALSCALE:GREGORIAN'];
+    for (const b of blocks) {
+      const title = text(`Tempora: time's up for ${b.title}`);
+      lines.push('BEGIN:VEVENT', `UID:${b.id}-${b.end}@tempora`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(b.end)}`,
+        'DURATION:PT5M', `SUMMARY:${title}`, 'TRANSP:TRANSPARENT',
+        'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${title}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
+    }
+    lines.push('END:VCALENDAR');
+    return lines.join('\r\n') + '\r\n';
+  }
+
+  const api = { GRACE, open, byStart, replan, expired, alertable, buildIcs };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);

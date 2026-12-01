@@ -17,7 +17,7 @@ Not in v1: AI task breakdown, Android, capacity-based routines, drag-and-drop, s
 ## Web app
 **https://virogifts-ops.github.io/Tempora/** (source in `docs/`). On iPhone: Safari → Share → Add to Home Screen.
 
-Add events by hand or try the sample day. It has a progress bar, Done, overrun detection and Accept / Adjust / Not now. Data stays on the device and events clear each new day. It has no Google Calendar sync, background alerts, Lock Screen Live Activity or widgets.
+Add events by hand or try the sample day. It has a progress bar, Done, overrun detection and Accept / Adjust / Not now. Data stays on the device and events clear each new day. Optional sound alert while open. For alerts when closed or locked, it creates a calendar (.ics) file with an alert at the end of each unfinished flexible block; it does not update after changes. It has no Google Calendar sync, push notifications, Lock Screen Live Activity or widgets.
 
 The sections below describe the native iOS project.
 
