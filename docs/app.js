@@ -332,8 +332,16 @@ function unlockAudio() { // iOS only allows audio to start from a tap
   audio = audio || new Ctx();
   return audio.state === 'running' ? Promise.resolve() : audio.resume();
 }
+let playing = []; // tones of the chime in progress; empty when quiet
+function stopChime() {
+  playing.forEach(tone => { tone.onended = null; tone.stop(); tone.disconnect(); });
+  playing = [];
+  $('soundTest').disabled = false;
+}
 function chime() {
   if (!audio || audio.state !== 'running') return false;
+  if (playing.length) return true; // never layer one chime over another
+  $('soundTest').disabled = true;
   [0, 0.3, 0.6, 1.2, 1.5, 1.8].forEach((delay, n) => {
     const tone = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime + delay;
     tone.frequency.value = n % 3 === 2 ? 1175 : 880;
@@ -342,6 +350,8 @@ function chime() {
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
     tone.connect(gain).connect(audio.destination);
     tone.start(t); tone.stop(t + 0.26);
+    playing.push(tone);
+    if (n === 5) tone.onended = () => { playing = []; $('soundTest').disabled = false; };
   });
   return true;
 }
@@ -355,8 +365,12 @@ function soundUI() {
 $('soundToggle').onclick = () => {
   soundOn = !soundOn;
   try { localStorage.setItem(SOUND, soundOn ? '1' : '0'); } catch (e) {}
-  if (soundOn) unlockAudio().then(() => { chime(); soundUI(); }).catch(soundUI);
-  else if (navigator.audioSession) navigator.audioSession.type = 'auto';
+  // Checked again once audio is ready: it may have been switched off meanwhile.
+  if (soundOn) unlockAudio().then(() => { if (soundOn) chime(); soundUI(); }).catch(soundUI);
+  else {
+    stopChime();
+    if (navigator.audioSession) navigator.audioSession.type = 'auto';
+  }
   soundUI();
 };
 $('soundTest').onclick = () => unlockAudio().then(() => { chime(); soundUI(); }).catch(soundUI);
