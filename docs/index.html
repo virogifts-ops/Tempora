@@ -21,6 +21,7 @@ h2{margin:4px 0 8px;font-size:20px}h3{margin:24px 0 8px}small{display:block;colo
 section,.item,dialog{background:#fff;border-radius:16px}
 #help{margin-left:auto;font-size:15px}#tourBody li{list-style:disc;margin:0 0 8px 20px}
 #sampleBar{padding:4px 16px 16px;margin-top:16px;border:2px dashed #888}
+#soundBox{margin-top:12px}#soundBox small{margin-top:6px}
 #now,#card{padding:16px;margin-top:16px}#card{background:#1C1C1C;color:#F2F2ED}
 .bar{height:18px;background:#ddddd6;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:#1C1C1C;transition:width 1s linear}
 button,input,select{font:inherit;min-height:44px}
@@ -44,6 +45,8 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <p id="storage" class="warn" hidden>This browser isn't saving your changes.</p>
 <section id="sampleBar" hidden><p><b>You're in the sample day.</b> Anything you change here is discarded when you exit.</p><button type="button" id="exitSample" class="primary">Exit sample day</button></section>
 <section id="now"></section>
+<div id="soundBox"><div class="row"><button type="button" id="soundToggle" aria-pressed="false"></button><button type="button" id="soundTest" hidden>Test sound</button></div>
+<small id="soundNote" role="status"></small></div>
 <section id="card" aria-live="polite" hidden></section>
 <h3>Today</h3>
 <p id="empty">Nothing here yet. Tap <b>Add event</b> to put in something you plan to do today, or <b>Try sample day</b> to practise.</p>
@@ -52,7 +55,7 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <label>Hard stop <input id="hardstop" type="time"></label>
 <h3>Summary</h3>
 <p id="summary"></p>
-<small>Events stay on this device and clear each new day. No calendar sync or background alerts yet, so open Tempora to check your plan. To install on iPhone: Safari → Share → Add to Home Screen.</small>
+<small>Events stay on this device and clear each new day. No calendar sync yet. The sound alert only works with Tempora open on screen. To install on iPhone: Safari → Share → Add to Home Screen.</small>
 </main>
 <dialog id="editor"><form id="form">
 <h2 id="editTitle"></h2>

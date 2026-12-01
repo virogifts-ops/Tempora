@@ -1,5 +1,7 @@
 const { GRACE, open, byStart, replan, expired } = Engine;
 const KEY = 'tempora.v1';
+const rung = new Set();
+const ringKey = b => `${b.id}:${b.end}`;
 const $ = id => document.getElementById(id);
 const today = () => new Date().toDateString();
 const fmt = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -55,7 +57,7 @@ function apply(proposal) {
     else Object.assign(b, { start: p.start, end: p.end, didNotFit: false });
   }
   // Stretch the overrunning block to now so minutes are never counted twice.
-  if (anchor) find(anchor.id).end = now;
+  if (anchor) { find(anchor.id).end = now; rung.add(ringKey(find(anchor.id))); }
   state.log.push({ name: 'replanAccepted', time: now });
   commit();
 }
@@ -219,7 +221,7 @@ const TOUR = [
   ['1. Add your day', '<p>Tap <b>Add event</b>. Give it a name, start time, length in minutes and type:</p><ul><li><b>Flexible</b>: can move later, like emails or tidying. “Must” and “nice” are labels for you; both move the same way.</li><li><b>Fixed</b>: never moves, like a meeting or appointment.</li></ul><p>Set <b>Hard stop</b> to the time you want to finish by.</p>'],
   ['2. Follow the bar', '<p>The bar under <b>NOW</b> shrinks as your time runs out. It appears for flexible events.</p><p>Tap <b>Done</b> when you finish.</p>'],
   ['3. If you run over', '<p>When time is up, you can tap <b>I finished</b> or <b>Re-plan now</b>. After 5 minutes, a new plan appears:</p><ul><li><b>Accept</b>: use the new times.</li><li><b>Adjust</b>: change them first.</li><li><b>Not now</b>: hide it for 15 minutes.</li><li><b>I already finished</b>: mark it done.</li></ul><p>Anything that can\'t finish by your hard stop shows <b>Did not fit</b>.</p>'],
-  ['Good to know', '<ul><li>Tap any event in <b>Today</b> to edit or delete it.</li><li>Tempora can\'t alert you while it\'s closed, so open it to check.</li><li>It doesn\'t connect to your calendar. Events clear each new day.</li><li>To install on iPhone: in Safari, tap Share, then Add to Home Screen.</li></ul><p><b>Try sample day</b> starts with one task already 10 minutes over, so you can practise. Tap <b>Exit sample day</b> to go back to your own.</p>']
+  ['Good to know', '<ul><li>Tap any event in <b>Today</b> to edit or delete it.</li><li>Turn on <b>Sound alert</b> to hear when time is up. Keep Tempora open with the screen on: it can\'t alert you when locked or closed.</li><li>It doesn\'t connect to your calendar. Events clear each new day.</li><li>To install on iPhone: in Safari, tap Share, then Add to Home Screen.</li></ul><p><b>Try sample day</b> starts with one task already 10 minutes over, so you can practise. Tap <b>Exit sample day</b> to go back to your own.</p>']
 ];
 const SEEN = 'tempora.tourSeen';
 let step = 0;
@@ -266,6 +268,64 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) rend
 for (const type of ['gesturestart', 'gesturechange', 'dblclick'])
   document.addEventListener(type, e => e.preventDefault(), { passive: false });
 load(); render();
+
+// Sound alert: only possible while the page is open and visible.
+const SOUND = 'tempora.sound';
+let soundOn = false, audio = null;
+try { soundOn = localStorage.getItem(SOUND) === '1'; } catch (e) {}
+function unlockAudio() { // iOS only allows audio to start from a tap
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return Promise.reject(new Error('no audio'));
+  // "playback" lets the alert be heard with the iPhone on silent (where supported).
+  if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  audio = audio || new Ctx();
+  return audio.state === 'running' ? Promise.resolve() : audio.resume();
+}
+function chime() {
+  if (!audio || audio.state !== 'running') return false;
+  [0, 0.3, 0.6, 1.2, 1.5, 1.8].forEach((delay, n) => {
+    const tone = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime + delay;
+    tone.frequency.value = n % 3 === 2 ? 1175 : 880;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+    tone.connect(gain).connect(audio.destination);
+    tone.start(t); tone.stop(t + 0.26);
+  });
+  return true;
+}
+function soundUI() {
+  $('soundToggle').textContent = soundOn ? 'Sound alert: On' : 'Sound alert: Off';
+  $('soundToggle').setAttribute('aria-pressed', soundOn);
+  $('soundTest').hidden = !soundOn;
+  $('soundNote').textContent = !soundOn ? '' : audio && audio.state === 'running'
+    ? 'Keep Tempora open with the screen on to hear it.' : 'Tap anywhere to get the sound ready.';
+}
+$('soundToggle').onclick = () => {
+  soundOn = !soundOn;
+  try { localStorage.setItem(SOUND, soundOn ? '1' : '0'); } catch (e) {}
+  if (soundOn) unlockAudio().then(() => { chime(); soundUI(); }).catch(soundUI);
+  else if (navigator.audioSession) navigator.audioSession.type = 'auto';
+  soundUI();
+};
+$('soundTest').onclick = () => unlockAudio().then(() => { chime(); soundUI(); }).catch(soundUI);
+// After a reload or a trip to another app, the next tap wakes the audio again.
+document.addEventListener('click', () => { if (soundOn) unlockAudio().then(soundUI).catch(() => {}); }, true);
+function checkAlerts() {
+  const now = Date.now();
+  // Only recent endings ring, so reopening later doesn't sound for old ones.
+  const due = state.items.filter(b => open(b) && now >= b.end && now - b.end < 120000 && !rung.has(ringKey(b)));
+  if (due.length && !document.hidden) {
+    render();
+    if (!soundOn || chime()) {
+      due.forEach(b => rung.add(ringKey(b)));
+      if (soundOn && navigator.vibrate) navigator.vibrate([300, 150, 300]);
+    }
+  }
+  soundUI();
+}
+checkAlerts();
+setInterval(checkAlerts, 1000);
 let seen = false;
 try { seen = !!localStorage.getItem(SEEN); } catch (e) {}
 if (!seen) openTour();
