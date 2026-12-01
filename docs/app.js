@@ -147,7 +147,6 @@ const signature = b => `${b.id}|${b.end}|${b.title}`;
 function renderCalendar(now) {
   const sample = !!state.backup;
   const none = !alertable(state.items, now).length;
-  $('calAdd').disabled = $('calShare').disabled = sample || none;
   // Out of date if an alert still to ring is for something finished or changed,
   // or an unfinished block has no matching alert.
   const current = alertable(state.items, now).map(signature);
@@ -155,13 +154,19 @@ function renderCalendar(now) {
   const stale = !sample && !!state.exported &&
     (current.some(s => !state.exported.includes(s)) || pending.some(s => !current.includes(s)));
   $('calStale').hidden = !stale;
-  $('calHint').textContent = sample ? 'Exit the sample day to create alerts.'
-    : none ? 'Add a flexible event that ends later today to create alerts.' : '';
+  if (!sample && !none && calBlocked) { calBlocked = false; $('calHint').textContent = ''; }
 }
+let calBlocked = false;
+// Shown next to the buttons so that every tap gets a visible answer.
+function calSay(message, blocked = false) { calBlocked = blocked; $('calHint').textContent = message; }
 function calendarFile() {
   const now = Date.now();
   const blocks = alertable(state.items, now);
-  if (!blocks.length || state.backup) return null;
+  if (state.backup) { calSay('You\'re in the sample day. Tap Exit sample day at the top first.', true); return null; }
+  if (!blocks.length) {
+    calSay('No alerts to make yet. Tap Add event and add a Flexible event that ends later today, then try again.', true);
+    return null;
+  }
   state.exported = blocks.map(signature);
   commit();
   return new File([buildIcs(blocks, now)], 'tempora-alerts.ics', { type: 'text/calendar' });
@@ -171,7 +176,12 @@ function download(file) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
-$('calAdd').onclick = () => { const file = calendarFile(); if (file) download(file); };
+$('calAdd').onclick = () => {
+  const file = calendarFile();
+  if (!file) return;
+  download(file);
+  calSay('Calendar file requested. If nothing opened, tap Share the calendar file.');
+};
 $('calShare').onclick = async () => {
   const file = calendarFile();
   if (!file) return;
@@ -180,6 +190,7 @@ $('calShare').onclick = async () => {
     catch (e) { if (e.name === 'AbortError') return; }
   }
   download(file);
+  calSay('Sharing isn\'t available here, so a file download was requested. If nothing happens, open Tempora in Safari and try again.');
 };
 
 let editing = null;
