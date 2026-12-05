@@ -23,3 +23,22 @@ The Cron Trigger checks every minute. This is best-effort delivery, not a guaran
 - Push subscription endpoints are treated as secrets and are never returned by the API.
 - Only the GitHub Pages origin is allowed by CORS.
 - The private VAPID key must never be committed to Git.
+
+
+## Automated deployment through GitHub Actions
+
+The repository workflow `.github/workflows/deploy-tempora-worker.yml` deploys the Worker when changes to `worker/**` reach `main`, or when manually dispatched from the Actions tab.
+
+Before running it, add these repository settings under **Settings → Secrets and variables → Actions**:
+
+**Repository variables**
+- `CLOUDFLARE_ACCOUNT_ID`: Cloudflare account ID
+- `TEMPORA_D1_DATABASE_ID`: ID of the D1 database named `tempora-push`
+- `VAPID_PUBLIC_KEY`: public key generated with the command above
+
+**Repository secrets**
+- `CLOUDFLARE_API_TOKEN`: API token with permission to deploy Workers and manage D1 for this account
+- `VAPID_PRIVATE_KEY`: private key from the generated VAPID pair
+- `VAPID_SUBJECT`: contact URI, e.g. `mailto:you@example.com`
+
+Do not put private keys or API tokens in repository files, commits, issues, or chat messages. The workflow applies the D1 migrations and deploys the Worker. After the first successful deployment, copy its `workers.dev` URL into `API_BASE` in `docs/push.js`, then merge the application changes only after the iPhone push flow has been tested.
