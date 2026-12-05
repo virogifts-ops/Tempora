@@ -50,8 +50,11 @@ export default {
       if (endpoint.protocol !== "https:" || !/((^|\\.)push\\.apple\\.com$|(^|\\.)fcm\\.googleapis\\.com$|(^|\\.)push\\.services\\.mozilla\\.com$|(^|\\.)notify\\.windows\\.com$)/.test(endpoint.hostname)) {
         return response(request, env, { error: "Unsupported push service" }, 400);
       }
-      await env.DB.prepare("INSERT INTO devices (id, token_hash, subscription_json, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET token_hash=excluded.token_hash, subscription_json=excluded.subscription_json")
-        .bind(body.deviceId, await hash(body.token), JSON.stringify(body.subscription), Date.now()).run();
+      const tokenHash = await hash(body.token);
+      const existing = await env.DB.prepare("SELECT token_hash FROM devices WHERE id = ?").bind(body.deviceId).first();
+      if (existing && existing.token_hash !== tokenHash) return response(request, env, { error: "Device is already registered" }, 409);
+      await env.DB.prepare("INSERT INTO devices (id, token_hash, subscription_json, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET subscription_json=excluded.subscription_json")
+        .bind(body.deviceId, tokenHash, JSON.stringify(body.subscription), Date.now()).run();
       return response(request, env, { ok: true });
     }
     if (url.pathname === "/api/sync" && request.method === "POST") {
@@ -94,7 +97,7 @@ export default {
       try {
         const accepted = await sendPushNotification(
           JSON.parse(event.subscription_json),
-          { title: "Tempora: time's up", body: event.title, url: `/?event=${encodeURIComponent(event.event_id)}`, tag: `tempora-${event.event_id}` },
+          { title: "Tempora: time's up", body: event.title, url: `./?event=${encodeURIComponent(event.event_id)}`, tag: `tempora-${event.event_id}` },
           { publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY, subject: env.VAPID_SUBJECT },
           { urgency: "high", ttl: 3600, timeoutMs: 15000 }
         );
