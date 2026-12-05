@@ -54,15 +54,15 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <ul id="list"></ul>
 <div class="row"><button id="add" class="primary">Add event</button><button id="sample">Try sample day</button></div>
 <label>Hard stop <input id="hardstop" type="time"></label>
-<h3>Alerts when Tempora is closed</h3>
+<section id="legacyCalendar" hidden><h3>Legacy calendar alerts</h3>
 <p>Your phone's calendar can alert you when each unfinished flexible event is due to end.</p>
 <p id="calStale" class="warn" role="status" hidden>Your plan changed since you last made alerts. The calendar won't update itself: delete the old Tempora alerts, then add new ones.</p>
 <div class="row"><button type="button" id="calAdd" class="primary">Create calendar alerts</button><button type="button" id="calShare">Share the calendar file</button></div>
 <p id="calHint" class="warn" role="status"></p>
-<small>Open the file and add the events. If asked, use a new calendar called Tempora so you can remove them together. Calendar notifications must be on. Alerts still ring if you finish early, until you delete them. Event names go into your calendar, which may sync to other devices.</small>
+<small>Legacy calendar alert controls retained for compatibility.</small></section>
 <h3>Summary</h3>
 <p id="summary"></p>
-<small>Events stay on this device and clear each new day. No calendar sync yet. The sound alert only works with Tempora open on screen; use calendar alerts when it is closed. To install on iPhone: Safari → Share → Add to Home Screen.</small>
+<small>Events stay on this device and clear each new day. Push reminders sync securely to Tempora’s notification service. To install on iPhone: Safari → Share → Add to Home Screen.</small>
 </main>
 <dialog id="editor"><form id="form">
 <h2 id="editTitle"></h2>
@@ -81,5 +81,6 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <button type="button" id="tourSkip" class="link">Skip tutorial</button></dialog>
 <script src="engine.js"></script>
 <script src="app.js"></script>
+<script src="push.js"></script>
 </body>
 </html>
