@@ -88,11 +88,11 @@ export default {
   async scheduled(controller, env) {
     const now = Date.now();
     const due = await env.DB.prepare(
-      "SELECT e.device_id, e.event_id, e.title, d.subscription_json FROM events e JOIN devices d ON d.id=e.device_id WHERE e.status='pending' AND e.due_at <= ? AND e.next_attempt_at <= ? AND e.attempts < 5 ORDER BY e.due_at LIMIT 100"
-    ).bind(now, now).all();
+      "SELECT e.device_id, e.event_id, e.title, d.subscription_json FROM events e JOIN devices d ON d.id=e.device_id WHERE (e.status='pending' OR (e.status='sending' AND e.next_attempt_at <= ?)) AND e.due_at <= ? AND e.next_attempt_at <= ? AND e.attempts < 5 ORDER BY e.due_at LIMIT 100"
+    ).bind(now - 120000, now, now).all();
     for (const event of due.results || []) {
-      const claim = await env.DB.prepare("UPDATE events SET status='sending' WHERE device_id=? AND event_id=? AND status='pending'")
-        .bind(event.device_id, event.event_id).run();
+      const claim = await env.DB.prepare("UPDATE events SET status='sending', next_attempt_at=? WHERE device_id=? AND event_id=? AND (status='pending' OR (status='sending' AND next_attempt_at <= ?))")
+        .bind(now + 120000, event.device_id, event.event_id, now).run();
       if (!claim.meta?.changes) continue;
       try {
         const accepted = await sendPushNotification(
