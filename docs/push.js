@@ -132,7 +132,7 @@
   const openEvent = new URL(location.href).searchParams.get("event");
   if (openEvent) {
     setTimeout(() => {
-      if (typeof window.openEditor === "function") window.openEditor(openEvent);
+      window.dispatchEvent(new CustomEvent("tempora-open-event", { detail: openEvent }));
       const clean = new URL(location.href); clean.searchParams.delete("event");
       history.replaceState({}, "", clean);
     }, 700);
