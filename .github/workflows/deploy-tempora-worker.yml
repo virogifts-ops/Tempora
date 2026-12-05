@@ -63,4 +63,4 @@ jobs:
           done
           printf '%s' "$VAPID_PRIVATE_KEY" | npx wrangler secret put VAPID_PRIVATE_KEY
           printf '%s' "$VAPID_SUBJECT" | npx wrangler secret put VAPID_SUBJECT
-          npx wrangler deploy
+          npx wrangler deploy --var "VAPID_PUBLIC_KEY:$VAPID_PUBLIC_KEY"
