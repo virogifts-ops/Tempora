@@ -5,7 +5,7 @@
   const STATE_KEY = "tempora.v1";
   const DEVICE_KEY = "tempora.pushDevice";
   const $ = id => document.getElementById(id);
-  const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/, "");
+  const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
   const decodeKey = value => {
     const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4);
     return Uint8Array.from(atob(padded), c => c.charCodeAt(0));
