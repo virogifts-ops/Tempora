@@ -396,3 +396,8 @@ try { seen = !!localStorage.getItem(SEEN); } catch (e) {}
 if (!seen) openTour();
 setInterval(render, 10000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// Open the event named by a tapped push notification.
+window.addEventListener('tempora-open-event', event => {
+  if (event.detail) openEditor(event.detail);
+});
