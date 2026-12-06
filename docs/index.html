@@ -21,7 +21,7 @@ h2{margin:4px 0 8px;font-size:20px}h3{margin:24px 0 8px}small{display:block;colo
 section,.item,dialog{background:#fff;border-radius:16px}
 #help{margin-left:auto;font-size:15px}#tourBody li{list-style:disc;margin:0 0 8px 20px}
 #sampleBar{padding:4px 16px 16px;margin-top:16px;border:2px dashed #888}
-#soundBox{margin-top:12px}#soundBox small{margin-top:6px}
+ol{padding-left:20px}ol li{margin-bottom:8px}#phoneTopic{margin-top:6px;font-size:13px;padding:8px 6px}#soundBox{margin-top:12px}#soundBox small{margin-top:6px}
 #now,#card{padding:16px;margin-top:16px}#card{background:#4F7355;color:#F2F2ED}
 .bar{height:18px;background:#ddddd6;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:#4F7355;transition:width 1s linear}
 button,input,select{font:inherit;min-height:44px}
@@ -61,14 +61,11 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <div class="row"><button id="add" class="primary">Add event</button><button id="sample">Try sample day</button></div>
 <label>Hard stop <input id="hardstop" type="time"></label>
 <h3>Alerts when Tempora is closed</h3>
-<p>Your phone's calendar can alert you when each unfinished flexible event is due to end.</p>
-<p id="calStale" class="warn" role="status" hidden>Your plan changed since you last made alerts. The calendar won't update itself: delete the old Tempora alerts, then add new ones.</p>
-<div class="row"><button type="button" id="calAdd" class="primary">Create calendar alerts</button><button type="button" id="calShare">Share the calendar file</button></div>
-<p id="calHint" class="warn" role="status"></p>
-<small>Open the file and add the events. If asked, use a new calendar called Tempora so you can remove them together. Calendar notifications must be on. Alerts still ring if you finish early, until you delete them. Event names go into your calendar, which may sync to other devices.</small>
+<button type="button" id="phoneToggle" class="primary">Phone alerts: Off</button>
+<p id="phoneNote"></p>
 <h3>Summary</h3>
 <p id="summary"></p>
-<small>Swipe an event left to delete it. Events stay on this device and clear each new day. No calendar sync yet. The sound alert only works with Tempora open on screen; use calendar alerts when it is closed. To install on iPhone: Safari → Share → Add to Home Screen.</small>
+<small>Swipe an event left to delete it. Events stay on this device and clear each new day. No calendar sync yet. The sound alert only works with Tempora open on screen; use Phone alerts when it is closed. To install on iPhone: Safari → Share → Add to Home Screen.</small>
 </main>
 <dialog id="editor"><form id="form">
 <h2 id="editTitle"></h2>
@@ -76,12 +73,26 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <label>Start <input id="start" type="time" required></label>
 <label>Minutes <input id="length" type="number" inputmode="numeric" min="1" max="720" required></label>
 <label>Type <select id="type"><option value="must">Flexible: must</option><option value="nice">Flexible: nice</option><option value="fixed">Fixed (never moves)</option></select></label>
+<label><input id="alert" type="checkbox" checked> Alert me when time's up</label>
 <label><input id="done" type="checkbox"> Done</label>
 <div class="row"><button class="primary">Save</button><button type="button" id="cancel">Cancel</button><button type="button" id="remove">Delete</button></div>
 </form></dialog>
 <dialog id="adjust"><h2>Adjust your day</h2><div id="rows"></div><p id="problem" class="warn" role="alert"></p>
 <div class="row"><button id="adjustSave" class="primary">Accept</button><button id="adjustCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="undo">Undo</button></div>
+<dialog id="phoneDialog"><h2>Phone alerts</h2>
+<p>These come from <b>ntfy</b>, a free app, so they arrive when Tempora is closed or your phone is locked.</p>
+<ol>
+<li>Install <b>ntfy</b> from the <a href="https://apps.apple.com/app/ntfy/id1625396347">App Store</a> and allow its notifications.</li>
+<li>In ntfy tap <b>+</b>, leave the server as <b>ntfy.sh</b>, and enter this topic name:<input id="phoneTopic" readonly><button type="button" id="phoneCopy">Copy name</button></li>
+<li>Tap <b>Send test alert</b> here. It should arrive on your phone.</li>
+<li>Tap <b>Turn phone alerts on</b>.</li>
+</ol>
+<div class="row"><button type="button" id="phoneTest">Send test alert</button><button type="button" id="phoneOn" class="primary"></button></div>
+<label><input id="phoneNames" type="checkbox"> Show task names in alerts</label>
+<small>Anyone who knows the topic name could read your alerts, so keep it private. With names off, alerts only say "Time's up". With names on, task names pass through ntfy's server. Alerts follow the iPhone and ntfy sound settings.</small>
+<p id="phoneStatus" class="warn" role="status"></p>
+<button type="button" id="phoneClose">Close</button></dialog>
 <dialog id="tour" aria-labelledby="tourTitle">
 <small id="tourCount"></small><h2 id="tourTitle" tabindex="-1" autofocus></h2><div id="tourBody"></div>
 <div class="row"><button type="button" id="tourNext" class="primary"></button><button type="button" id="tourBack">Back</button><button type="button" id="tourSample">Try sample day</button></div>

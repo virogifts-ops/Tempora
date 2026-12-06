@@ -44,7 +44,7 @@ function el(tag, props = {}, ...kids) {
 }
 const button = (text, onclick, className = '') => el('button', { type: 'button', textContent: text, onclick, className });
 const find = id => state.items.find(i => i.id === id);
-function commit() { save(); render(); }
+function commit() { save(); render(); syncPhone(); }
 function markDone(id) { const b = find(id); if (b) b.done = true; commit(); }
 
 function apply(proposal) {
@@ -186,62 +186,11 @@ function renderList() {
 function render() {
   newDay();
   const now = Date.now();
-  renderNow(now); renderCard(now); renderList(); renderCalendar(now);
+  renderNow(now); renderCard(now); renderList();
   $('hardstop').value = state.hardStop;
   $('sampleBar').hidden = !state.backup;
   $('sample').textContent = state.backup ? 'Restart sample' : 'Try sample day';
 }
-
-// Out-of-app alerts go through the phone's calendar, so nothing needs a server.
-const signature = b => `${b.id}|${b.end}|${b.title}`;
-function renderCalendar(now) {
-  const sample = !!state.backup;
-  const none = !alertable(state.items, now).length;
-  // Out of date if an alert still to ring is for something finished or changed,
-  // or an unfinished block has no matching alert.
-  const current = alertable(state.items, now).map(signature);
-  const pending = (state.exported || []).filter(s => Number(s.split('|')[1]) > now);
-  const stale = !sample && !!state.exported &&
-    (current.some(s => !state.exported.includes(s)) || pending.some(s => !current.includes(s)));
-  $('calStale').hidden = !stale;
-  if (!sample && !none && calBlocked) { calBlocked = false; $('calHint').textContent = ''; }
-}
-let calBlocked = false;
-// Shown next to the buttons so that every tap gets a visible answer.
-function calSay(message, blocked = false) { calBlocked = blocked; $('calHint').textContent = message; }
-function calendarFile() {
-  const now = Date.now();
-  const blocks = alertable(state.items, now);
-  if (state.backup) { calSay('You\'re in the sample day. Tap Exit sample day at the top first.', true); return null; }
-  if (!blocks.length) {
-    calSay('No alerts to make yet. Tap Add event and add a Flexible event that ends later today, then try again.', true);
-    return null;
-  }
-  state.exported = blocks.map(signature);
-  commit();
-  return new File([buildIcs(blocks, now)], 'tempora-alerts.ics', { type: 'text/calendar' });
-}
-function download(file) {
-  const link = el('a', { href: URL.createObjectURL(file), download: file.name });
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-}
-$('calAdd').onclick = () => {
-  const file = calendarFile();
-  if (!file) return;
-  download(file);
-  calSay('Calendar file requested. If nothing opened, tap Share the calendar file.');
-};
-$('calShare').onclick = async () => {
-  const file = calendarFile();
-  if (!file) return;
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { return await navigator.share({ files: [file] }); }
-    catch (e) { if (e.name === 'AbortError') return; }
-  }
-  download(file);
-  calSay('Sharing isn\'t available here, so a file download was requested. If nothing happens, open Tempora in Safari and try again.');
-};
 
 let editing = null;
 function openEditor(id) {
@@ -254,6 +203,7 @@ function openEditor(id) {
   $('length').value = i ? Math.max(1, Math.round((i.end - i.start) / 60000)) : 30;
   $('type').value = i ? (i.flexible ? i.priority : 'fixed') : 'must';
   $('done').checked = !!(i && i.done);
+  $('alert').checked = i ? i.alert !== false : true;
   $('remove').hidden = !i;
   $('editor').showModal();
 }
@@ -270,7 +220,7 @@ $('form').onsubmit = e => {
   const item = { id: editing || uid(), title, start,
     end: same ? old.end : start + Number($('length').value) * 60000,
     flexible: type !== 'fixed', priority: type === 'fixed' ? 'must' : type,
-    done: $('done').checked, didNotFit: !!(same && old.didNotFit) };
+    done: $('done').checked, didNotFit: !!(same && old.didNotFit), alert: $('alert').checked };
   if (!same) delete state.quiet[item.id];
   state.items = state.items.filter(i => i.id !== item.id).concat(item);
   $('editor').close(); commit();
@@ -322,7 +272,7 @@ const TOUR = [
   ['1. Add your day', '<p>Tap <b>Add event</b>. Give it a name, start time, length in minutes and type:</p><ul><li><b>Flexible</b>: can move later, like emails or tidying. “Must” and “nice” are labels for you; both move the same way.</li><li><b>Fixed</b>: never moves, like a meeting or appointment.</li></ul><p>Set <b>Hard stop</b> to the time you want to finish by.</p>'],
   ['2. Follow the bar', '<p>The bar under <b>NOW</b> shrinks as your time runs out. It appears for flexible events.</p><p>Tap <b>Done</b> when you finish.</p>'],
   ['3. If you run over', '<p>When time is up, you can tap <b>I finished</b> or <b>Re-plan now</b>. After 5 minutes, a new plan appears:</p><ul><li><b>Accept</b>: use the new times.</li><li><b>Adjust</b>: change them first.</li><li><b>Not now</b>: hide it for 15 minutes.</li><li><b>I already finished</b>: mark it done.</li></ul><p>Anything that can\'t finish by your hard stop shows <b>Did not fit</b>.</p>'],
-  ['Good to know', '<ul><li>Tap any event in <b>Today</b> to edit or delete it.</li><li>Turn on <b>Sound alert</b> to hear when time is up. Keep Tempora open with the screen on: the sound can\'t play when locked or closed. For alerts then, use <b>Create calendar alerts</b> and add the events to your calendar.</li><li>It doesn\'t connect to your calendar. Events clear each new day.</li><li>To install on iPhone: in Safari, tap Share, then Add to Home Screen.</li></ul><p><b>Try sample day</b> starts with one task already 10 minutes over, so you can practise. Tap <b>Exit sample day</b> to go back to your own.</p>']
+  ['Good to know', '<ul><li>Tap any event in <b>Today</b> to edit or delete it.</li><li>Turn on <b>Sound alert</b> to hear when time is up. Keep Tempora open with the screen on: the sound can\'t play when locked or closed. For alerts then, set up <b>Phone alerts</b>.</li><li>It doesn\'t connect to your calendar. Events clear each new day.</li><li>To install on iPhone: in Safari, tap Share, then Add to Home Screen.</li></ul><p><b>Try sample day</b> starts with one task already 10 minutes over, so you can practise. Tap <b>Exit sample day</b> to go back to your own.</p>']
 ];
 const SEEN = 'tempora.tourSeen';
 let step = 0;
@@ -369,6 +319,86 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) rend
 for (const type of ['gesturestart', 'gesturechange', 'dblclick'])
   document.addEventListener(type, e => e.preventDefault(), { passive: false });
 load(); render();
+
+// Phone alerts: scheduled notifications sent by ntfy (free app), so they arrive when Tempora is closed.
+const NTFY = 'https://ntfy.sh', PHONE = 'tempora.phone';
+let phone = { on: false, topic: '', names: false, sent: {} };
+try { Object.assign(phone, JSON.parse(localStorage.getItem(PHONE)) || {}); } catch (e) {}
+const savePhone = () => { try { localStorage.setItem(PHONE, JSON.stringify(phone)); } catch (e) {} };
+const phoneSay = text => { $('phoneStatus').textContent = text; };
+let syncing = false, syncAgain = false;
+async function ntfy(method, id, init = {}) {
+  const res = await fetch(`${NTFY}/${phone.topic}${id ? '/' + id : ''}`, { method, ...init });
+  if (!res.ok) throw new Error(`ntfy answered ${res.status}`);
+}
+async function syncPhone() {
+  // Not in the sample day: it would cancel your real alerts.
+  if (!phone.on || !phone.topic || state.backup) return;
+  if (syncing) { syncAgain = true; return; }
+  syncing = true;
+  const now = Date.now(); let failed = '';
+  const want = {};
+  for (const b of state.items)
+    if (b.alert !== false && !b.done && !b.didNotFit && b.end - now >= 15000 && b.end - now < 2.9 * 864e5) want[b.id] = b;
+  for (const [id, b] of Object.entries(want)) {
+    const sig = `${b.end}|${phone.names ? b.title : ''}`;
+    if (phone.sent[id] && phone.sent[id].sig === sig) continue;
+    try {
+      await ntfy('POST', id, { headers: { 'X-At': String(Math.floor(b.end / 1000)), 'X-Title': 'Tempora', 'X-Priority': '4' },
+        body: phone.names ? `Time's up: ${b.title}` : "Time's up" });
+      phone.sent[id] = { sig, end: b.end };
+    } catch (e) { failed = e.message; }
+  }
+  for (const [id, sent] of Object.entries(phone.sent)) {
+    if (id in want) continue;
+    try { if (sent.end > now + 15000) await ntfy('DELETE', id); delete phone.sent[id]; }
+    catch (e) { failed = e.message; }
+  }
+  savePhone(); syncing = false;
+  phoneUI(failed ? `Couldn't reach ntfy (${failed}). It will retry when you next change something or reopen Tempora.` : '');
+  if (syncAgain) { syncAgain = false; syncPhone(); }
+}
+function phoneUI(problem = '') {
+  const n = Object.keys(phone.sent).length;
+  $('phoneToggle').textContent = phone.on ? 'Phone alerts: On' : 'Phone alerts: Off';
+  $('phoneNames').checked = phone.names;
+  $('phoneOn').textContent = phone.on ? 'Turn phone alerts off' : 'Turn phone alerts on';
+  $('phoneTopic').value = phone.topic;
+  $('phoneNote').textContent = problem || (phone.on ? `${n} alert${n === 1 ? '' : 's'} scheduled.` : 'Not set up.');
+}
+$('phoneToggle').onclick = () => {
+  if (!phone.topic) { // random, so only this phone can guess it
+    phone.topic = 'tempora-' + [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
+    savePhone();
+  }
+  phoneUI(); phoneSay(''); $('phoneDialog').showModal();
+};
+$('phoneClose').onclick = () => $('phoneDialog').close();
+$('phoneCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText(phone.topic); phoneSay('Copied. Paste it into ntfy.'); }
+  catch (e) { $('phoneTopic').select(); phoneSay('Select and copy the name above.'); }
+};
+$('phoneTest').onclick = async () => {
+  phoneSay('Sending...');
+  try {
+    await ntfy('POST', '', { headers: { 'X-Title': 'Tempora', 'X-Priority': '4' }, body: 'Test: phone alerts are working.' });
+    phoneSay('Test sent. It should arrive on your phone within a few seconds. If not, check you subscribed to the exact name above in ntfy.');
+  } catch (e) { phoneSay(`Test failed: ${e.message}. Check your connection and try again.`); }
+};
+$('phoneOn').onclick = async () => {
+  if (phone.on) {
+    const ids = Object.keys(phone.sent);
+    phone.on = false;
+    for (const id of ids) { try { if (phone.sent[id].end > Date.now() + 15000) await ntfy('DELETE', id); } catch (e) {} }
+    phone.sent = {}; savePhone(); phoneUI(); phoneSay('Phone alerts are off. Scheduled alerts were cancelled.');
+  } else {
+    phone.on = true; savePhone(); phoneUI(); phoneSay('Phone alerts are on.'); await syncPhone(); phoneUI();
+  }
+};
+$('phoneNames').onchange = e => { phone.names = e.target.checked; savePhone(); syncPhone(); };
+phoneUI(); syncPhone();
+window.addEventListener('online', syncPhone);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncPhone(); });
 
 // Sound alert: only possible while the page is open and visible.
 const SOUND = 'tempora.sound';
