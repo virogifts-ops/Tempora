@@ -66,9 +66,18 @@ export default {
       const events = body.events.filter(e => e && typeof e.id === "string" && e.id.length <= 100 &&
         typeof e.title === "string" && e.title.trim() && e.title.length <= 100 &&
         Number.isFinite(e.dueAt) && e.dueAt > now && e.dueAt < now + 8 * 86400000);
-      const statements = [env.DB.prepare("DELETE FROM events WHERE device_id = ?").bind(deviceId)];
+      // Reconcile rather than delete/recreate: unchanged events retain their
+      // sent state, while changed/new events become pending again.
+      const statements = [];
+      if (events.length) {
+        const placeholders = events.map(() => "?").join(", ");
+        statements.push(env.DB.prepare(`DELETE FROM events WHERE device_id = ? AND event_id NOT IN (${placeholders})`)
+          .bind(deviceId, ...events.map(event => event.id)));
+      } else {
+        statements.push(env.DB.prepare("DELETE FROM events WHERE device_id = ?").bind(deviceId));
+      }
       for (const event of events) statements.push(
-        env.DB.prepare("INSERT INTO events (device_id, event_id, title, due_at, status, attempts, next_attempt_at) VALUES (?, ?, ?, ?, 'pending', 0, ?)")
+        env.DB.prepare("INSERT INTO events (device_id, event_id, title, due_at, status, attempts, next_attempt_at) VALUES (?, ?, ?, ?, 'pending', 0, ?) ON CONFLICT(device_id, event_id) DO UPDATE SET title=excluded.title, due_at=excluded.due_at, status=CASE WHEN events.title != excluded.title OR events.due_at != excluded.due_at THEN 'pending' ELSE events.status END, attempts=CASE WHEN events.title != excluded.title OR events.due_at != excluded.due_at THEN 0 ELSE events.attempts END, next_attempt_at=CASE WHEN events.title != excluded.title OR events.due_at != excluded.due_at THEN excluded.next_attempt_at ELSE events.next_attempt_at END")
           .bind(deviceId, event.id, event.title.trim(), Math.round(event.dueAt), now)
       );
       await env.DB.batch(statements);
