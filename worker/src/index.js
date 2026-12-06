@@ -1,4 +1,52 @@
-import { sendPushNotification } from "@mmmike/web-push/send";
+
+const enc = new TextEncoder();
+const decode64 = value => Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4)), c=>c.charCodeAt(0));
+const encode64 = bytes => { let raw=""; for(let i=0;i<bytes.length;i+=0x8000) raw+=String.fromCharCode(...bytes.subarray(i,i+0x8000)); return btoa(raw).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,""); };
+const concatBytes = (...parts) => { const out=new Uint8Array(parts.reduce((n,p)=>n+p.length,0)); let offset=0; for(const part of parts){out.set(part,offset);offset+=part.length;} return out; };
+const hkdfInfo = (label,...context) => concatBytes(enc.encode(label),new Uint8Array([0]),...context);
+async function deriveHkdf(input,salt,info,length) {
+  const key=await crypto.subtle.importKey("raw",input,"HKDF",false,["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:"HKDF",hash:"SHA-256",salt,info},key,length));
+}
+async function encryptWebPush(payload,subscription) {
+  const clientRaw=decode64(subscription.keys.p256dh), auth=decode64(subscription.keys.auth);
+  if(clientRaw.length!==65 || clientRaw[0]!==4 || auth.length<16) throw new Error("Invalid subscription keys");
+  if(payload.length>3993) throw new Error("Push payload exceeds 3993 bytes");
+  const clientKey=await crypto.subtle.importKey("raw",clientRaw,{name:"ECDH",namedCurve:"P-256"},false,[]);
+  const serverPair=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},false,["deriveBits"]);
+  const serverRaw=new Uint8Array(await crypto.subtle.exportKey("raw",serverPair.publicKey));
+  const shared=new Uint8Array(await crypto.subtle.deriveBits({name:"ECDH",public:clientKey},serverPair.privateKey,256));
+  const ikm=await deriveHkdf(shared,auth,hkdfInfo("WebPush: info",clientRaw,serverRaw),256);
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const ikmKey=await crypto.subtle.importKey("raw",ikm,"HKDF",false,["deriveBits","deriveKey"]);
+  const cek=await crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt,info:hkdfInfo("Content-Encoding: aes128gcm")},ikmKey,{name:"AES-GCM",length:128},false,["encrypt"]);
+  const nonce=await crypto.subtle.deriveBits({name:"HKDF",hash:"SHA-256",salt,info:hkdfInfo("Content-Encoding: nonce")},ikmKey,96);
+  const ciphertext=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:nonce},cek,concatBytes(payload,new Uint8Array([2]))));
+  const header=new Uint8Array(86); header.set(salt,0); new DataView(header.buffer).setUint32(16,4096,false); header[20]=65; header.set(serverRaw,21);
+  return concatBytes(header,ciphertext);
+}
+async function createVapidJwt(endpoint,env) {
+  const url=new URL(endpoint), now=Math.floor(Date.now()/1000);
+  const publicRaw=decode64(env.VAPID_PUBLIC_KEY), privateRaw=decode64(env.VAPID_PRIVATE_KEY);
+  if(publicRaw.length!==65 || publicRaw[0]!==4 || privateRaw.length!==32) throw new Error("Invalid VAPID key configuration");
+  const header=encode64(enc.encode(JSON.stringify({typ:"JWT",alg:"ES256"})));
+  const claims=encode64(enc.encode(JSON.stringify({aud:url.origin,exp:now+43200,sub:env.VAPID_SUBJECT})));
+  const signingKey=await crypto.subtle.importKey("jwk",{kty:"EC",crv:"P-256",x:encode64(publicRaw.slice(1,33)),y:encode64(publicRaw.slice(33,65)),d:encode64(privateRaw),ext:true},{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
+  const unsigned=header+"."+claims;
+  const signature=new Uint8Array(await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},signingKey,enc.encode(unsigned)));
+  return unsigned+"."+encode64(signature);
+}
+async function sendPushNotification(subscription,payload,env) {
+  const endpoint=new URL(subscription.endpoint);
+  if(endpoint.protocol!=="https:" || !/(^|\\.)push\\.apple\\.com$|(^|\\.)fcm\\.googleapis\\.com$|(^|\\.)push\\.services\\.mozilla\\.com$|(^|\\.)notify\\.windows\\.com$/.test(endpoint.hostname)) throw new Error("Unsupported push endpoint");
+  const jwt=await createVapidJwt(subscription.endpoint,env);
+  const encrypted=await encryptWebPush(enc.encode(JSON.stringify(payload)),subscription);
+  const result=await fetch(subscription.endpoint,{method:"POST",headers:{Authorization:"vapid t="+jwt+", k="+env.VAPID_PUBLIC_KEY,"Content-Encoding":"aes128gcm","Content-Type":"application/octet-stream",TTL:"3600",Urgency:"high"},body:encrypted,signal:AbortSignal.timeout(15000)});
+  if(result.status===404 || result.status===410) return false;
+  if(!result.ok) throw new Error("Push service returned HTTP "+result.status);
+  return true;
+}
+
 
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), {
   status, headers: { "content-type": "application/json; charset=utf-8", ...headers }
@@ -107,8 +155,7 @@ export default {
         const accepted = await sendPushNotification(
           JSON.parse(event.subscription_json),
           { title: "Tempora: time's up", body: event.title, url: `./?event=${encodeURIComponent(event.event_id)}`, tag: `tempora-${event.event_id}` },
-          { publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY, subject: env.VAPID_SUBJECT },
-          { urgency: "high", ttl: 3600, timeoutMs: 15000 }
+          env
         );
         if (accepted) {
           await env.DB.prepare("UPDATE events SET status='sent' WHERE device_id=? AND event_id=?").bind(event.device_id, event.event_id).run();
