@@ -31,6 +31,12 @@ button:disabled{opacity:.4;cursor:default}
 .link{border:0;padding:8px 0;margin-top:8px;text-decoration:underline;text-align:left}
 .row{display:flex;gap:8px;flex-wrap:wrap}.warn{color:#9a4a00;font-weight:600}
 ul{list-style:none;padding:0;margin:8px 0}#card li{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+li.swipe{position:relative;overflow:hidden;border-radius:16px;margin-bottom:8px;touch-action:pan-y}
+li.swipe .back{visibility:hidden;position:absolute;inset:0;background:#b3261e;color:#fff;display:flex;align-items:center;justify-content:flex-end;padding-right:20px;font-weight:600}
+li.swipe.swiping .back{visibility:visible}
+li.swipe .item{position:relative;margin:0;touch-action:pan-y}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);max-width:32rem;margin:auto;background:#1C1C1C;color:#fff;border-radius:14px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:9}
+#toast button{color:#fff;border-color:#fff8}
 .item{width:100%;border:0;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;margin-bottom:8px}
 .item b{overflow-wrap:anywhere}.item em{font-style:normal;color:#666;font-size:14px;white-space:nowrap}
 dialog{border:0;width:min(92vw,28rem);color:#1C1C1C}dialog::backdrop{background:#0008}
@@ -62,7 +68,7 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <small>Open the file and add the events. If asked, use a new calendar called Tempora so you can remove them together. Calendar notifications must be on. Alerts still ring if you finish early, until you delete them. Event names go into your calendar, which may sync to other devices.</small>
 <h3>Summary</h3>
 <p id="summary"></p>
-<small>Events stay on this device and clear each new day. No calendar sync yet. The sound alert only works with Tempora open on screen; use calendar alerts when it is closed. To install on iPhone: Safari → Share → Add to Home Screen.</small>
+<small>Swipe an event left to delete it. Events stay on this device and clear each new day. No calendar sync yet. The sound alert only works with Tempora open on screen; use calendar alerts when it is closed. To install on iPhone: Safari → Share → Add to Home Screen.</small>
 </main>
 <dialog id="editor"><form id="form">
 <h2 id="editTitle"></h2>
@@ -75,6 +81,7 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 </form></dialog>
 <dialog id="adjust"><h2>Adjust your day</h2><div id="rows"></div><p id="problem" class="warn" role="alert"></p>
 <div class="row"><button id="adjustSave" class="primary">Accept</button><button id="adjustCancel">Cancel</button></div></dialog>
+<div id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="undo">Undo</button></div>
 <dialog id="tour" aria-labelledby="tourTitle">
 <small id="tourCount"></small><h2 id="tourTitle" tabindex="-1" autofocus></h2><div id="tourBody"></div>
 <div class="row"><button type="button" id="tourNext" class="primary"></button><button type="button" id="tourBack">Back</button><button type="button" id="tourSample">Try sample day</button></div>

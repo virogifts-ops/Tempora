@@ -117,12 +117,62 @@ function renderCard(now) {
     button(`I already finished ${late.title}`, () => markDone(late.id), 'link'));
 }
 
+// Swipe left to delete; a toast offers Undo.
+let toastTimer = 0, lastRemoved = null;
+function removeItem(id) {
+  const index = state.items.findIndex(i => i.id === id);
+  if (index < 0) return;
+  lastRemoved = { item: state.items[index], index };
+  state.items.splice(index, 1);
+  commit();
+  $('toastText').textContent = `Deleted ${lastRemoved.item.title}`;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; lastRemoved = null; }, 6000);
+}
+$('undo').onclick = () => {
+  if (lastRemoved) state.items.splice(Math.min(lastRemoved.index, state.items.length), 0, lastRemoved.item);
+  lastRemoved = null; $('toast').hidden = true; clearTimeout(toastTimer);
+  commit();
+};
+function makeSwipeable(row, id) {
+  const face = row.lastChild;
+  let x0 = 0, y0 = 0, dx = 0, mode = ''; // mode: '' undecided, 'x' swiping, 'y' scrolling
+  row.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; dx = 0; mode = ''; });
+  row.addEventListener('pointermove', e => {
+    if (!e.buttons && e.pointerType === 'mouse') return;
+    const mx = e.clientX - x0, my = e.clientY - y0;
+    if (!mode && Math.hypot(mx, my) > 8) mode = Math.abs(mx) > Math.abs(my) * 1.5 ? 'x' : 'y';
+    if (mode !== 'x') return;
+    dx = Math.min(0, mx);
+    row.classList.add('swiping');
+    face.style.transition = 'none';
+    face.style.transform = `translateX(${dx}px)`;
+    try { row.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  const end = () => {
+    if (mode !== 'x') return;
+    setTimeout(() => row.classList.remove('swiping'), 220);
+    face.style.transition = 'transform .2s';
+    if (dx < -row.offsetWidth * 0.4) { face.style.transform = 'translateX(-110%)'; setTimeout(() => removeItem(id), 180); }
+    else face.style.transform = '';
+    mode = 'swiped'; // swallow the click that follows a swipe
+    setTimeout(() => { mode = ''; }, 50);
+  };
+  row.addEventListener('pointerup', end);
+  row.addEventListener('pointercancel', () => { face.style.transform = ''; row.classList.remove('swiping'); mode = ''; });
+  row.addEventListener('click', e => { if (mode === 'swiped') { e.stopPropagation(); e.preventDefault(); } }, true);
+}
+
 function renderList() {
   const list = $('list'); list.replaceChildren();
   for (const i of [...state.items].sort(byStart)) {
     const status = i.done ? 'Done' : i.didNotFit ? 'Did not fit' : i.flexible ? `Flexible · ${i.priority}` : 'Fixed';
-    list.append(el('li', {}, button('', () => openEditor(i.id), 'item')));
-    list.lastChild.firstChild.append(
+    const row = el('li', { className: 'swipe' }, el('span', { className: 'back', textContent: 'Delete', ariaHidden: 'true' }),
+      button('', () => openEditor(i.id), 'item'));
+    list.append(row);
+    makeSwipeable(row, i.id);
+    row.lastChild.append(
       el('span', {}, el('b', { textContent: i.title }), el('small', { textContent: `${fmt(i.start)}–${fmt(i.end)}` })),
       el('em', { textContent: status }));
   }
