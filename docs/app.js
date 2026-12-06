@@ -44,7 +44,7 @@ function el(tag, props = {}, ...kids) {
 }
 const button = (text, onclick, className = '') => el('button', { type: 'button', textContent: text, onclick, className });
 const find = id => state.items.find(i => i.id === id);
-function commit() { save(); render(); syncPhone(); }
+function commit() { save(); render(); }
 function markDone(id) { const b = find(id); if (b) b.done = true; commit(); }
 
 function apply(proposal) {
@@ -319,86 +319,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) rend
 for (const type of ['gesturestart', 'gesturechange', 'dblclick'])
   document.addEventListener(type, e => e.preventDefault(), { passive: false });
 load(); render();
-
-// Phone alerts: scheduled notifications sent by ntfy (free app), so they arrive when Tempora is closed.
-const NTFY = 'https://ntfy.sh', PHONE = 'tempora.phone';
-let phone = { on: false, topic: '', names: false, sent: {} };
-try { Object.assign(phone, JSON.parse(localStorage.getItem(PHONE)) || {}); } catch (e) {}
-const savePhone = () => { try { localStorage.setItem(PHONE, JSON.stringify(phone)); } catch (e) {} };
-const phoneSay = text => { $('phoneStatus').textContent = text; };
-let syncing = false, syncAgain = false;
-async function ntfy(method, id, init = {}) {
-  const res = await fetch(`${NTFY}/${phone.topic}${id ? '/' + id : ''}`, { method, ...init });
-  if (!res.ok) throw new Error(`ntfy answered ${res.status}`);
-}
-async function syncPhone() {
-  // Not in the sample day: it would cancel your real alerts.
-  if (!phone.on || !phone.topic || state.backup) return;
-  if (syncing) { syncAgain = true; return; }
-  syncing = true;
-  const now = Date.now(); let failed = '';
-  const want = {};
-  for (const b of state.items)
-    if (b.alert !== false && !b.done && !b.didNotFit && b.end - now >= 15000 && b.end - now < 2.9 * 864e5) want[b.id] = b;
-  for (const [id, b] of Object.entries(want)) {
-    const sig = `${b.end}|${phone.names ? b.title : ''}`;
-    if (phone.sent[id] && phone.sent[id].sig === sig) continue;
-    try {
-      await ntfy('POST', id, { headers: { 'X-At': String(Math.floor(b.end / 1000)), 'X-Title': 'Tempora', 'X-Priority': '4' },
-        body: phone.names ? `Time's up: ${b.title}` : "Time's up" });
-      phone.sent[id] = { sig, end: b.end };
-    } catch (e) { failed = e.message; }
-  }
-  for (const [id, sent] of Object.entries(phone.sent)) {
-    if (id in want) continue;
-    try { if (sent.end > now + 15000) await ntfy('DELETE', id); delete phone.sent[id]; }
-    catch (e) { failed = e.message; }
-  }
-  savePhone(); syncing = false;
-  phoneUI(failed ? `Couldn't reach ntfy (${failed}). It will retry when you next change something or reopen Tempora.` : '');
-  if (syncAgain) { syncAgain = false; syncPhone(); }
-}
-function phoneUI(problem = '') {
-  const n = Object.keys(phone.sent).length;
-  $('phoneToggle').textContent = phone.on ? 'Phone alerts: On' : 'Phone alerts: Off';
-  $('phoneNames').checked = phone.names;
-  $('phoneOn').textContent = phone.on ? 'Turn phone alerts off' : 'Turn phone alerts on';
-  $('phoneTopic').value = phone.topic;
-  $('phoneNote').textContent = problem || (phone.on ? `${n} alert${n === 1 ? '' : 's'} scheduled.` : 'Not set up.');
-}
-$('phoneToggle').onclick = () => {
-  if (!phone.topic) { // random, so only this phone can guess it
-    phone.topic = 'tempora-' + [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
-    savePhone();
-  }
-  phoneUI(); phoneSay(''); $('phoneDialog').showModal();
-};
-$('phoneClose').onclick = () => $('phoneDialog').close();
-$('phoneCopy').onclick = async () => {
-  try { await navigator.clipboard.writeText(phone.topic); phoneSay('Copied. Paste it into ntfy.'); }
-  catch (e) { $('phoneTopic').select(); phoneSay('Select and copy the name above.'); }
-};
-$('phoneTest').onclick = async () => {
-  phoneSay('Sending...');
-  try {
-    await ntfy('POST', '', { headers: { 'X-Title': 'Tempora', 'X-Priority': '4' }, body: 'Test: phone alerts are working.' });
-    phoneSay('Test sent. It should arrive on your phone within a few seconds. If not, check you subscribed to the exact name above in ntfy.');
-  } catch (e) { phoneSay(`Test failed: ${e.message}. Check your connection and try again.`); }
-};
-$('phoneOn').onclick = async () => {
-  if (phone.on) {
-    const ids = Object.keys(phone.sent);
-    phone.on = false;
-    for (const id of ids) { try { if (phone.sent[id].end > Date.now() + 15000) await ntfy('DELETE', id); } catch (e) {} }
-    phone.sent = {}; savePhone(); phoneUI(); phoneSay('Phone alerts are off. Scheduled alerts were cancelled.');
-  } else {
-    phone.on = true; savePhone(); phoneUI(); phoneSay('Phone alerts are on.'); await syncPhone(); phoneUI();
-  }
-};
-$('phoneNames').onchange = e => { phone.names = e.target.checked; savePhone(); syncPhone(); };
-phoneUI(); syncPhone();
-window.addEventListener('online', syncPhone);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) syncPhone(); });
 
 // Sound alert: only possible while the page is open and visible.
 const SOUND = 'tempora.sound';
