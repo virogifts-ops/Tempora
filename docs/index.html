@@ -63,7 +63,7 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <label>Hard stop <input id="hardstop" type="time"></label>
 <h3>Summary</h3>
 <p id="summary"></p>
-<small>Swipe an event left to delete it. Events stay on this device and clear each new day. No calendar sync yet. The sound alert only works with Tempora open on screen; use Phone alerts when it is closed. To install on iPhone: Safari → Share → Add to Home Screen.</small>
+<small>Swipe an event left to delete it. Events stay on this device and clear each new day. No calendar sync yet. The sound alert only works with Tempora open on screen; enable iPhone notifications to be alerted when Tempora is closed. To install on iPhone: Safari → Share → Add to Home Screen.</small>
 </main>
 <dialog id="editor"><form id="form">
 <h2 id="editTitle"></h2>
@@ -88,6 +88,7 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 addEventListener('error', e => { const c = document.getElementById('crash'); c.hidden = false; c.textContent = 'Tempora hit a problem: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + '). Close and reopen the app. If it persists, send a screenshot of this.'; });
 </script>
 <script src="engine.js?v=9"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
+<script src="push.js?v=1"></script>
 </body>
 </html>
