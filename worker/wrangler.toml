@@ -1,11 +1,11 @@
 name = "tempora-push"
 main = "src/index.js"
-compatibility_date = "2026-12-05"
+compatibility_date = "2026-12-06"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "tempora-push"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "cd1e2a07-d131-4fad-93bf-c5667a972cb0"
 migrations_dir = "migrations"
 
 [triggers]
