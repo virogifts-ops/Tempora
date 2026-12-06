@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   // Set this to the deployed Worker URL after completing worker/README.md.
-  const API_BASE = "https://tempora-push.YOUR-SUBDOMAIN.workers.dev";
+  const API_BASE = "https://tempora-push.virogifts.workers.dev";
   const STATE_KEY = "tempora.v1";
   const DEVICE_KEY = "tempora.pushDevice";
   const $ = id => document.getElementById(id);
