@@ -47,7 +47,7 @@ export default {
       }
       let endpoint;
       try { endpoint = new URL(body.subscription.endpoint); } catch { return response(request, env, { error: "Invalid push endpoint" }, 400); }
-      if (endpoint.protocol !== "https:" || !/((^|\\.)push\\.apple\\.com$|(^|\\.)fcm\\.googleapis\\.com$|(^|\\.)push\\.services\\.mozilla\\.com$|(^|\\.)notify\\.windows\\.com$)/.test(endpoint.hostname)) {
+      if (endpoint.protocol !== "https:" || !/((^|\.)push\.apple\.com$|(^|\.)fcm\.googleapis\.com$|(^|\.)push\.services\.mozilla\.com$|(^|\.)notify\.windows\.com$)/.test(endpoint.hostname)) {
         return response(request, env, { error: "Unsupported push service" }, 400);
       }
       const tokenHash = await hash(body.token);
