@@ -61,9 +61,6 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <ul id="list"></ul>
 <div class="row"><button id="add" class="primary">Add event</button><button id="sample">Try sample day</button></div>
 <label>Hard stop <input id="hardstop" type="time"></label>
-<h3>Alerts when Tempora is closed</h3>
-<button type="button" id="phoneToggle" class="primary">Phone alerts: Off</button>
-<p id="phoneNote"></p>
 <h3>Summary</h3>
 <p id="summary"></p>
 <small>Swipe an event left to delete it. Events stay on this device and clear each new day. No calendar sync yet. The sound alert only works with Tempora open on screen; use Phone alerts when it is closed. To install on iPhone: Safari → Share → Add to Home Screen.</small>
@@ -81,19 +78,6 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <dialog id="adjust"><h2>Adjust your day</h2><div id="rows"></div><p id="problem" class="warn" role="alert"></p>
 <div class="row"><button id="adjustSave" class="primary">Accept</button><button id="adjustCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="undo">Undo</button></div>
-<dialog id="phoneDialog"><h2>Phone alerts</h2>
-<p>These come from <b>ntfy</b>, a free app, so they arrive when Tempora is closed or your phone is locked.</p>
-<ol>
-<li>Install <b>ntfy</b> from the <a href="https://apps.apple.com/app/ntfy/id1625396347">App Store</a> and allow its notifications.</li>
-<li>In ntfy tap <b>+</b>, leave the server as <b>ntfy.sh</b>, and enter this topic name:<input id="phoneTopic" readonly><button type="button" id="phoneCopy">Copy name</button></li>
-<li>Tap <b>Send test alert</b> here. It should arrive on your phone.</li>
-<li>Tap <b>Turn phone alerts on</b>.</li>
-</ol>
-<div class="row"><button type="button" id="phoneTest">Send test alert</button><button type="button" id="phoneOn" class="primary"></button></div>
-<label><input id="phoneNames" type="checkbox"> Show task names in alerts</label>
-<small>Anyone who knows the topic name could read your alerts, so keep it private. With names off, alerts only say "Time's up". With names on, task names pass through ntfy's server. Alerts follow the iPhone and ntfy sound settings.</small>
-<p id="phoneStatus" class="warn" role="status"></p>
-<button type="button" id="phoneClose">Close</button></dialog>
 <dialog id="tour" aria-labelledby="tourTitle">
 <small id="tourCount"></small><h2 id="tourTitle" tabindex="-1" autofocus></h2><div id="tourBody"></div>
 <div class="row"><button type="button" id="tourNext" class="primary"></button><button type="button" id="tourBack">Back</button><button type="button" id="tourSample">Try sample day</button></div>
@@ -104,6 +88,6 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 addEventListener('error', e => { const c = document.getElementById('crash'); c.hidden = false; c.textContent = 'Tempora hit a problem: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + '). Close and reopen the app. If it persists, send a screenshot of this.'; });
 </script>
 <script src="engine.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
