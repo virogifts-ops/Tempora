@@ -62,18 +62,28 @@ function apply(proposal) {
   commit();
 }
 
+function updateLiveCountdown(task, now = Date.now()) {
+  const remaining = Math.max(0, Math.ceil((task.end - now) / 1000));
+  const minutes = Math.floor(remaining / 60);
+  const seconds = remaining % 60;
+  const countdown = $('liveCountdown');
+  const progress = $('liveProgress');
+  if (countdown) countdown.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")} left · ends ${fmt(task.end)}`;
+  if (progress) progress.style.width = Math.max(0, 100 * (task.end - now) / (task.end - task.start)) + '%';
+}
+
 function renderNow(now) {
   const box = $('now'); box.replaceChildren();
   const late = expired(state.items, now);
   const current = state.items.filter(b => open(b) && b.start <= now && now < b.end).sort(byStart)[0];
   const next = state.items.filter(b => !b.done && !b.didNotFit && b.start > now).sort(byStart)[0];
   if (current) {
-    const left = Math.ceil((current.end - now) / 60000);
-    const bar = el('div', { className: 'bar' }, el('i'));
+    const bar = el('div', { className: 'bar' }, el('i', { id: 'liveProgress' }));
     bar.firstChild.style.width = (100 * (current.end - now) / (current.end - current.start)) + '%';
     box.append(el('small', { textContent: 'NOW' }), el('h2', { textContent: current.title }), bar,
-      el('p', { textContent: `${left} min left · ends ${fmt(current.end)}` }),
+      el('p', { id: 'liveCountdown', 'aria-live': 'off' }),
       button('Done', () => markDone(current.id), 'primary'));
+    updateLiveCountdown(current, now);
   } else {
     box.append(el('h2', { textContent: 'No flexible block now' }),
       el('p', { textContent: next ? `Next: ${next.title} at ${fmt(next.start)}` : 'Nothing else coming up.' }));
@@ -322,6 +332,23 @@ for (const type of ['gesturestart', 'gesturechange', 'dblclick'])
   document.addEventListener(type, e => e.preventDefault(), { passive: false });
 load(); render();
 
+let liveFrame = 0;
+function animateCountdown() {
+  if (!document.hidden) {
+    const now = Date.now();
+    const current = state.items.filter(b => open(b) && b.start <= now && now < b.end).sort(byStart)[0];
+    if (current) updateLiveCountdown(current, now);
+  }
+  liveFrame = requestAnimationFrame(animateCountdown);
+}
+animateCountdown();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) cancelAnimationFrame(liveFrame);
+  else { render(); animateCountdown(); }
+});
+
+
+
 // Sound alert: only possible while the page is open and visible.
 const SOUND = 'tempora.sound';
 let soundOn = false, audio = null;
@@ -396,7 +423,7 @@ setInterval(checkAlerts, 1000);
 let seen = false;
 try { seen = !!localStorage.getItem(SEEN); } catch (e) {}
 if (!seen) openTour();
-setInterval(render, 10000);
+setInterval(render, 1000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // Open the event named by a tapped push notification.
