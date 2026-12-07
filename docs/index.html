@@ -16,7 +16,7 @@
 *{box-sizing:border-box;touch-action:pan-x pan-y}html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:hidden}[hidden]{display:none!important}
 body{margin:0;background:#F2F2ED;color:#1C1C1C;font:17px/1.4 -apple-system,system-ui,sans-serif}
 main{max-width:32rem;margin:auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 32px)}
-header{display:flex;gap:10px;align-items:center}header img{width:36px;height:36px}h1{margin:0;font-size:24px}
+header{display:flex;gap:10px;align-items:center}header img{width:36px;height:36px}h1{margin:0;font-size:24px}#settingsOpen{margin-left:auto;width:44px;padding:8px;font-size:22px;line-height:1}#settingsDialog{max-height:88dvh;overflow:auto;padding:20px}#settingsDialog h2{margin:0 0 14px}#settingsDialog h3{margin:18px 0 6px}#settingsDialog p{margin:6px 0 12px}#settingsDialog .settingsSection{padding:12px 0;border-top:1px solid #e3e3df}#settingsClose{float:right}#settingsStatus{margin-top:8px}
 h2{margin:4px 0 8px;font-size:20px}h3{margin:24px 0 8px}small{display:block;color:#666}
 section,.item,dialog{background:#fff;border-radius:16px}
 #help{margin-left:auto;font-size:15px}#tourBody li{list-style:disc;margin:0 0 8px 20px}
@@ -49,12 +49,11 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 </head>
 <body>
 <main>
-<header><img src="favicon.svg" alt=""><h1>Tempora</h1><button type="button" id="help">How it works</button></header>
+<header><img src="favicon.svg" alt=""><h1>Tempora</h1><button type="button" id="settingsOpen" aria-label="Settings" title="Settings">⚙</button></header>
 <p id="storage" class="warn" hidden>This browser isn't saving your changes.</p>
 <section id="sampleBar" hidden><p><b>You're in the sample day.</b> Anything you change here is discarded when you exit.</p><button type="button" id="exitSample" class="primary">Exit sample day</button></section>
 <section id="now"></section>
-<div id="soundBox"><div class="row"><button type="button" id="soundToggle" aria-pressed="false"></button><button type="button" id="soundTest" hidden>Test sound</button></div>
-<small id="soundNote" role="status"></small></div>
+
 <section id="card" aria-live="polite" hidden></section>
 <h3>Today</h3>
 <p id="empty">Nothing here yet. Tap <b>Add event</b> to put in something you plan to do today, or <b>Try sample day</b> to practise.</p>
@@ -65,6 +64,32 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <p id="summary"></p>
 <small>Swipe an event left to delete it. Events stay on this device and clear each new day. No calendar sync yet. The sound alert only works with Tempora open on screen; enable iPhone notifications to be alerted when Tempora is closed. To install on iPhone: Safari → Share → Add to Home Screen.</small>
 </main>
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+<button type="button" id="settingsClose" aria-label="Close settings">✕</button>
+<h2 id="settingsTitle">Settings</h2>
+<div class="settingsSection">
+<h3>iPhone notifications</h3>
+<p>Notifications are on by default for new flexible events. Allow iPhone notifications to receive alerts when Tempora is closed.</p>
+<label><input id="notificationPreference" type="checkbox" checked> Notifications on</label>
+<div class="row"><button type="button" id="pushToggle" class="primary">Enable iPhone notifications</button></div>
+<small id="pushNote" role="status"></small>
+</div>
+<div class="settingsSection">
+<h3>Sound alert</h3>
+<p>Plays a sound when an event ends while Tempora is open and on screen. It cannot alert you when the app is closed.</p>
+<div class="row"><button type="button" id="soundToggle" aria-pressed="false">Sound alert: Off</button><button type="button" id="soundTest" hidden>Test sound</button></div>
+<small id="soundNote" role="status"></small>
+</div>
+<div class="settingsSection">
+<h3>How Tempora works</h3>
+<p><b>Plan your day:</b> Add events with a start time and duration. Flexible events can move; fixed events never move.</p>
+<p><b>When time runs over:</b> Tempora offers a revised plan. Accept it, adjust it, or dismiss it for a while.</p>
+<p><b>Notifications:</b> Each flexible event can alert you when its time is up. The event’s “Alert me” option controls that event. iPhone notifications require permission and the Home Screen version of Tempora.</p>
+<p><b>Install on iPhone:</b> Open this site in Safari, tap Share, choose Add to Home Screen, then open Tempora from your Home Screen and allow notifications.</p>
+<p><b>Your data:</b> Events are stored on this device and clear each new day. Tempora does not currently sync with your calendar.</p>
+</div>
+<div class="row"><button type="button" id="settingsDone" class="primary">Done</button><button type="button" id="help">Full walkthrough</button></div>
+</dialog>
 <dialog id="editor"><form id="form">
 <h2 id="editTitle"></h2>
 <label>Name <input id="title" maxlength="80" required></label>
@@ -88,14 +113,14 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 addEventListener('error', e => { const c = document.getElementById('crash'); c.hidden = false; c.textContent = 'Tempora hit a problem: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + '). Close and reopen the app. If it persists, send a screenshot of this.'; });
 </script>
 <script src="engine.js?v=9"></script>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 <script>
 (() => {
   "use strict";
-  // Set this to the deployed Worker URL after completing worker/README.md.
   const API_BASE = "https://tempora-push.virogifts.workers.dev";
   const STATE_KEY = "tempora.v1";
   const DEVICE_KEY = "tempora.pushDevice";
+  const PREF_KEY = "tempora.notificationsPreference";
   const $ = id => document.getElementById(id);
   const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
   const decodeKey = value => {
@@ -145,20 +170,30 @@ addEventListener('error', e => { const c = document.getElementById('crash'); c.h
     if (!localStorage.getItem(DEVICE_KEY)) return;
     await api("/api/sync", { events: schedule() });
   };
-  const button = document.createElement("button");
-  button.type = "button";
-  button.id = "pushToggle";
-  button.textContent = "Enable iPhone notifications";
-  button.style.marginTop = "10px";
-  const note = document.createElement("small");
-  note.id = "pushNote";
-  note.setAttribute("role", "status");
-  note.style.display = "block";
-  note.style.marginTop = "6px";
-  const host = $("soundBox");
-  if (host) { host.append(button, note); }
+  const button = $("pushToggle");
+  const note = $("pushNote");
+  const settings = $("settingsDialog");
+  const preference = $("notificationPreference");
   let busy = false;
+  let needsEnablePrompt = false;
   const status = text => { note.textContent = text; };
+  try { preference.checked = localStorage.getItem(PREF_KEY) !== "0"; } catch {}
+  preference.addEventListener("change", () => {
+    try { localStorage.setItem(PREF_KEY, preference.checked ? "1" : "0"); } catch {}
+    if (!preference.checked) status("Notifications are switched off for new events. Existing event alerts can still be changed individually.");
+    else status("Notifications are on for new flexible events. Allow iPhone notifications below to receive them when Tempora is closed.");
+  });
+  const openSettings = () => { if (!settings.open) settings.showModal(); refresh().catch(() => {}); };
+  $("settingsOpen").addEventListener("click", openSettings);
+  $("settingsClose").addEventListener("click", () => settings.close());
+  $("settingsDone").addEventListener("click", () => settings.close());
+  window.addEventListener("tempora-notifications-needed", () => {
+    if (preference.checked && !(Notification.permission === "granted")) {
+      needsEnablePrompt = true;
+      openSettings();
+      status("Allow iPhone notifications here to get alerts when Tempora is closed.");
+    }
+  });
   const refresh = async () => {
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
       button.disabled = true; button.textContent = "Notifications not supported here";
@@ -169,9 +204,9 @@ addEventListener('error', e => { const c = document.getElementById('crash'); c.h
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
     button.textContent = sub && permission === "granted" ? "Notifications enabled · Refresh schedule" : "Enable iPhone notifications";
-    if (permission === "denied") status("Notifications are blocked in iPhone settings for this Home Screen app.");
-    else if (sub) status("Push is enabled on this device.");
-    else status("Tap once to allow notifications while Tempora is closed.");
+    if (permission === "denied") status("Notifications are blocked. Open iPhone Settings → Notifications → Tempora and allow them.");
+    else if (sub) status("iPhone notifications are enabled on this device.");
+    else status("Not enabled on this device yet. Tap Enable iPhone notifications.");
   };
   button.addEventListener("click", async () => {
     if (busy) return;
@@ -192,15 +227,9 @@ addEventListener('error', e => { const c = document.getElementById('crash'); c.h
       });
       await api("/api/register", { deviceId: credentials().id, token: credentials().token, subscription: subscriptionData(subscription) }, false);
       const result = await api("/api/sync", { events: schedule() });
-      button.textContent = "Notifications enabled · Refresh schedule";
-      status("Enabled. " + result.scheduled + " upcoming event(s) synced.");
-      // A visible test notification confirms permission and service-worker display.
-      await registration.showNotification("Tempora notifications enabled", {
-        body: "Your upcoming flexible events will alert you when Tempora is closed.",
-        icon: "icon-192.png",
-        badge: "icon-192.png",
-        tag: "tempora-enabled"
-      });
+      button.textContent = "Refresh notification schedule";
+      status("iPhone notifications are enabled. " + result.scheduled + " upcoming event(s) synced.");
+      needsEnablePrompt = false;
     } catch (error) { status(error.message || "Could not enable notifications."); }
     finally { busy = false; button.disabled = false; }
   });
