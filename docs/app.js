@@ -239,7 +239,7 @@ function renderDayView(now) {
     line.style.left=((current-start.getTime())/span*100)+'%';
     track.append(line);
   }
-  $('dayView').hidden = blocks.length===0;
+  $('dayView').hidden = false;
 }
 function render() {
   newDay();
