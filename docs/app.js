@@ -269,7 +269,7 @@ function renderDayView(now) {
   }
   for (const b of blocks) {
     const node=make('div','day-view-block '+b.kind+(b.done?' done':'')+(b.conflict?' conflict':''));
-    node.style.backgroundColor = b.kind==='break' ? '#D8D8CC' : b.colour;
+    node.style.backgroundColor = b.kind==='break' ? '#D8D8CC' : b.kind==='focus' ? '#365844' : b.colour;
     node.style.left=((b.s-start.getTime())/span*100)+'%';
     node.style.width=Math.max(1,(b.e-b.s)/span*100)+'%';
     node.style.top=(b.lane*26+3)+'px';
