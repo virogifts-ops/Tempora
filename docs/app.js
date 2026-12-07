@@ -27,11 +27,97 @@ function load() {
   if (!state.backup && titles(state.items) === titles(SAMPLE.map(([title]) => ({ title }))))
     state.backup = { items: [], hardStop: '19:00', quiet: {}, log: state.log };
   newDay();
+  save();
+}
+const REPORT_KEY = 'tempora.dailyReport.v1';
+function dateLabel(value) {
+  return new Date(value).toLocaleDateString([], { weekday:'long', day:'numeric', month:'long' });
+}
+function createDailyReport() {
+  const dayKey = state.day;
+  let plans = [];
+  try { plans = JSON.parse(localStorage.getItem('tempora.taskPlans.v1')) || []; } catch {}
+  const completedTasks = state.items.filter(item => item.done);
+  const outstandingTasks = state.items.filter(item => !item.done && item.flexible && !item.didNotFit);
+  const fixedOutstanding = state.items.filter(item => !item.done && !item.flexible);
+  const focusIntervals = plans.flatMap(plan => (plan.intervals || []).map(interval => ({...interval, planTitle:plan.title, planId:plan.id})))
+    .filter(interval => new Date(interval.start).toDateString() === dayKey && interval.kind === 'work');
+  const focusDone = focusIntervals.filter(interval => interval.status === 'done');
+  const focusPending = focusIntervals.filter(interval => interval.status !== 'done');
+  const report = {
+    day: dayKey, createdAt: Date.now(),
+    completedTasks: completedTasks.map(item => ({title:item.title,start:item.start,end:item.end})),
+    outstandingTasks: outstandingTasks.map(item => ({...item})),
+    fixedOutstanding: fixedOutstanding.map(item => ({title:item.title,start:item.start,end:item.end})),
+    focusCompletedCount: focusDone.length,
+    focusCompletedMinutes: Math.round(focusDone.reduce((sum,item)=>sum+Math.max(0,item.end-item.start),0)/60000),
+    focusOutstanding: [...new Set(focusPending.map(item=>item.planId))].map(id => {
+      const plan=plans.find(p=>p.id===id); return plan ? {id,title:plan.title} : null;
+    }).filter(Boolean)
+  };
+  try { localStorage.setItem(REPORT_KEY, JSON.stringify(report)); } catch {}
+  return report;
+}
+function showDailyReport() {
+  let report;
+  try { report = JSON.parse(localStorage.getItem(REPORT_KEY)); } catch {}
+  if (!report || !$('dailyReport')) return;
+  $('dailyReportDate').textContent = dateLabel(report.day);
+  $('dailyReportCongrats').textContent = report.completedTasks.length || report.focusCompletedCount
+    ? 'You showed up and made progress. That deserves celebrating.'
+    : 'Today is complete. A fresh start is waiting tomorrow.';
+  $('dailyReportCompleted').replaceChildren();
+  if (report.completedTasks.length) report.completedTasks.forEach(item => $('dailyReportCompleted').append(el('li',{textContent:item.title+' · '+fmt(item.end)})));
+  else $('dailyReportCompleted').append(el('li',{textContent:'No tasks marked complete today — and that is okay.'}));
+  $('dailyReportFocus').textContent = report.focusCompletedCount
+    ? report.focusCompletedCount+' focus interval'+(report.focusCompletedCount===1?'':'s')+' · '+Math.floor(report.focusCompletedMinutes/60)+'h '+(report.focusCompletedMinutes%60)+'m focused'
+    : 'No completed focus intervals recorded today.';
+  const outstanding = $('dailyReportOutstanding'); outstanding.replaceChildren();
+  report.outstandingTasks.forEach(item=>outstanding.append(el('li',{textContent:item.title+' · '+fmt(item.start)+'–'+fmt(item.end)})));
+  report.focusOutstanding.forEach(item=>outstanding.append(el('li',{textContent:item.title+' · unfinished Focus Session'})));
+  report.fixedOutstanding.forEach(item=>outstanding.append(el('li',{textContent:item.title+' · fixed appointment, not moved automatically'})));
+  $('dailyReportOutstandingSection').hidden = !report.outstandingTasks.length && !report.focusOutstanding.length && !report.fixedOutstanding.length;
+  $('dailyReportReschedule').hidden = !report.outstandingTasks.length && !report.focusOutstanding.length;
+  if (!$('dailyReport').open) $('dailyReport').showModal();
+}
+function closeDailyReport() {
+  try { localStorage.removeItem(REPORT_KEY); } catch {}
+  if ($('dailyReport').open) $('dailyReport').close();
+}
+function rescheduleDailyReport() {
+  let report;
+  try { report = JSON.parse(localStorage.getItem(REPORT_KEY)); } catch {}
+  if (!report) return closeDailyReport();
+  const shift = timestamp => {
+    const date = new Date(timestamp);
+    if (date.toDateString() === report.day) date.setDate(date.getDate()+1);
+    return date.getTime();
+  };
+  const moved = report.outstandingTasks.map(item => ({...item,start:shift(item.start),end:shift(item.end),done:false,didNotFit:false}));
+  const plans = (() => { try { return JSON.parse(localStorage.getItem('tempora.taskPlans.v1')) || []; } catch { return []; } })();
+  const movingPlans = plans.filter(plan => report.focusOutstanding.some(item=>item.id===plan.id));
+  const occupied = [...state.items.filter(item=>!item.flexible), ...plans.filter(plan=>!movingPlans.includes(plan)).flatMap(plan=>plan.intervals||[]).filter(i=>i.status!=='done')];
+  const proposed = [...moved, ...movingPlans.flatMap(plan=>(plan.intervals||[]).filter(i=>i.status!=='done').map(i=>({...i,start:shift(i.start),end:shift(i.end)})))];
+  const overlap = proposed.some((item,index)=>[...occupied,...proposed.slice(0,index)].some(other=>item.start<other.end&&item.end>other.start));
+  if (overlap) {
+    alert('Tempora could not move everything automatically because it would create a scheduling conflict. Your unfinished work has been left untouched so you can plan it safely.');
+    return closeDailyReport();
+  }
+  state.items.push(...moved);
+  movingPlans.forEach(plan=>{
+    plan.intervals.forEach(interval=>{if(interval.status!=='done'){interval.start=shift(interval.start);interval.end=shift(interval.end);}});
+    const next=plan.intervals.filter(interval=>interval.status!=='done').sort((x,y)=>x.start-y.start)[0];
+    if(next) plan.startAt=next.start;
+  });
+  try { localStorage.setItem('tempora.taskPlans.v1',JSON.stringify(plans)); window.dispatchEvent(new Event('tempora-task-plans-saved')); } catch {}
+  closeDailyReport(); commit();
 }
 function newDay() {
-  if (state.day === today()) return;
+  if (state.day === today()) return false;
   if (state.backup) exitSample();
+  createDailyReport();
   state = { ...state, day: today(), items: [], quiet: {}, exported: null };
+  return true;
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); $('storage').hidden = true; }
@@ -458,7 +544,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) rend
 // iOS Safari can ignore the viewport zoom settings, so also cancel pinch and double-click zoom.
 for (const type of ['gesturestart', 'gesturechange', 'dblclick'])
   document.addEventListener(type, e => e.preventDefault(), { passive: false });
-load(); render();
+load(); render(); showDailyReport();
+setInterval(() => {
+  if (state.day !== today() && newDay()) { save(); render(); showDailyReport(); }
+}, 30000);
+$('dailyReportReschedule').onclick = rescheduleDailyReport;
+$('dailyReportPlan').onclick = closeDailyReport;
+$('dailyReportClose').onclick = closeDailyReport;
 
 let liveFrame = 0;
 function animateCountdown() {
