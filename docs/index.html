@@ -55,7 +55,7 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <body>
 <main>
 <header><img src="favicon.svg" alt=""><h1>Tempora</h1><button type="button" id="settingsOpen" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.7 2.8h4.6l.55 2.05c.5.18.96.42 1.38.72l1.98-.8 2.3 3.98-1.55 1.5v1.9l1.55 1.5-2.3 3.98-1.98-.8c-.42.3-.88.54-1.38.72l-.55 2.05H9.7l-.55-2.05a6.7 6.7 0 0 1-1.38-.72l-1.98.8-2.3-3.98 1.55-1.5v-1.9l-1.55-1.5 2.3-3.98 1.98.8c.42-.3.88-.54 1.38-.72L9.7 2.8Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></header>
-<section id="dayView" aria-label="Today at a glance"><div class="day-view-head"><b>Today at a glance</b><span id="dayViewDate"></span></div><div class="day-view-settings"><label>Day starts <input id="dayViewStart" type="time" value="05:00"></label><label>Day ends <input id="dayViewEnd" type="time" value="00:00"></label></div><div class="day-view-track" id="dayViewTrack"></div><div class="day-view-times" id="dayViewTimes"><span>5am</span><span>9am</span><span>1pm</span><span>5pm</span><span>9pm</span><span>12am</span></div></section>
+<section id="dayView" aria-label="Today at a glance"><div class="day-view-head"><b>Today at a glance</b><span id="dayViewDate"></span></div><div class="day-view-track" id="dayViewTrack"></div><div class="day-view-times" id="dayViewTimes"><span>5am</span><span>9am</span><span>1pm</span><span>5pm</span><span>9pm</span><span>12am</span></div></section>
 <p id="storage" class="warn" hidden>This browser isn't saving your changes.</p>
 <section id="sampleBar" hidden><p><b>You're in the sample day.</b> Anything you change here is discarded when you exit.</p><button type="button" id="exitSample" class="primary">Exit sample day</button></section>
 <section id="now"></section>
@@ -146,7 +146,7 @@ addEventListener('error', e => { const c = document.getElementById('crash'); c.h
 </script>
 <script src="engine.js?v=9"></script>
 <script src="schedule-guard.js?v=2"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=19"></script>
 <script src="task-scheduler.js?v=5"></script>
 <script>
 (() => {
