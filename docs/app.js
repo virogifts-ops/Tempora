@@ -257,8 +257,6 @@ function render() {
   const now = Date.now();
   renderNow(now); renderCard(now); renderList(); renderDayView(now);
   $('hardstop').value = state.hardStop;
-  const viewPrefs = (() => { try { return JSON.parse(localStorage.getItem('tempora.dayView.v1')) || {}; } catch { return {}; } })();
-  $('dayViewStart').value = viewPrefs.start || '05:00'; $('dayViewEnd').value = viewPrefs.end || '00:00';
   $('sampleBar').hidden = !state.backup;
   $('sample').textContent = state.backup ? 'Restart sample' : 'Try sample day';
 }
