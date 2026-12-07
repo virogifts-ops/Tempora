@@ -81,7 +81,10 @@ function updateLiveCountdown(task, now = Date.now()) {
   const countdown = $('liveCountdown');
   const progress = $('liveProgress');
   if (countdown) countdown.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")} left · ends ${fmt(task.end)}`;
-  if (progress) progress.style.width = Math.max(0, 100 * (task.end - now) / (task.end - task.start)) + '%';
+  if (progress) {
+    progress.style.width = Math.max(0, 100 * (task.end - now) / (task.end - task.start)) + '%';
+    progress.style.backgroundColor = taskColour(task.id);
+  }
 }
 
 function renderNow(now) {
@@ -92,6 +95,7 @@ function renderNow(now) {
   if (current) {
     const bar = el('div', { className: 'bar' }, el('i', { id: 'liveProgress' }));
     bar.firstChild.style.width = (100 * (current.end - now) / (current.end - current.start)) + '%';
+    bar.firstChild.style.backgroundColor = taskColour(current.id);
     box.append(el('small', { textContent: 'NOW' }), el('h2', { textContent: current.title }), bar,
       el('p', { id: 'liveCountdown', 'aria-live': 'off' }),
       button('Done', () => markDone(current.id), 'primary'));
