@@ -47,14 +47,18 @@ input[type=time]::-webkit-date-and-time-value{text-align:center;margin:0}
 fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 
 #taskScheduler{margin-top:18px;padding:16px}#taskScheduler>p{color:#666;margin:4px 0 12px}.task-plan{border:1px solid #e3e3df;border-radius:14px;padding:12px;margin:10px 0}.task-plan-heading{display:flex;justify-content:space-between;gap:8px;align-items:center}.task-plan-heading strong{overflow-wrap:anywhere}.task-plan-status{font-size:12px;color:#4F7355;white-space:nowrap}.task-plan small{margin:5px 0 10px}.task-plan-progress{height:7px;background:#e5e5df;border-radius:8px;overflow:hidden}.task-plan-progress i{display:block;height:100%;background:#4F7355}.task-plan-detail{margin:8px 0;font-size:14px}.task-segments{display:flex;gap:3px;height:7px;margin:10px 0}.task-segment{flex:1;border-radius:5px;background:#4F7355;min-width:2px}.task-segment.break{background:#d9d9d2}.task-segment.done{opacity:.45}.task-plan-controls{display:flex;gap:7px;flex-wrap:wrap}.task-plan-controls button{font-size:14px;padding:6px 10px;min-height:38px}.task-interval-edit{display:grid;grid-template-columns:minmax(0,1fr) 76px auto auto;gap:7px;align-items:center;margin:8px 0}.task-interval-edit select,.task-interval-edit input{min-width:0;padding:6px}.task-interval-edit button{padding:5px 8px;font-size:13px;min-height:40px}#taskEditor{max-height:90dvh;overflow:auto;padding:20px}#taskEditor h2{margin:0 0 12px}#taskCustomRows{border-top:1px solid #ddd;margin-top:12px;padding-top:8px}#taskTotalPreview{font-size:13px;color:#666}#taskEditor .row{margin-top:12px}
+
+#settingsOpen{display:grid;place-items:center}#settingsOpen svg{display:block;width:22px;height:22px}
+#dayView{margin:10px 0;padding:10px 12px 8px;overflow:hidden}.day-view-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.day-view-head b{font-size:13px;font-weight:650}.day-view-head span{font-size:11px;color:#777}.day-view-track{height:54px;position:relative;border-radius:8px;background:repeating-linear-gradient(to right,#f0f0eb 0,#f0f0eb calc(12.5% - 1px),#d9d9d2 calc(12.5% - 1px),#d9d9d2 12.5%);overflow:hidden}.day-view-block{position:absolute;height:22px;border-radius:5px;padding:2px 4px;font-size:10px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;background:#4F7355}.day-view-block.focus{background:#293c30}.day-view-block.break{background:#bfc4b9;color:#273027}.day-view-block.fixed{background:#59616b}.day-view-block.done{opacity:.45}.day-view-times{display:flex;justify-content:space-between;color:#777;font-size:10px;padding-top:4px}
 </style>
 </head>
 <body>
 <main>
-<header><img src="favicon.svg" alt=""><h1>Tempora</h1><button type="button" id="settingsOpen" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2.75v2M12 19.25v2M21.25 12h-2M4.75 12h-2M18.54 5.46l-1.42 1.42M6.88 17.12l-1.42 1.42M18.54 18.54l-1.42-1.42M6.88 6.88 5.46 5.46"></path></svg></button></header>
+<header><img src="favicon.svg" alt=""><h1>Tempora</h1><button type="button" id="settingsOpen" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.7 2.8h4.6l.55 2.05c.5.18.96.42 1.38.72l1.98-.8 2.3 3.98-1.55 1.5v1.9l1.55 1.5-2.3 3.98-1.98-.8c-.42.3-.88.54-1.38.72l-.55 2.05H9.7l-.55-2.05a6.7 6.7 0 0 1-1.38-.72l-1.98.8-2.3-3.98 1.55-1.5v-1.9l-1.55-1.5 2.3-3.98 1.98.8c.42-.3.88-.54 1.38-.72L9.7 2.8Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></header>
 <p id="storage" class="warn" hidden>This browser isn't saving your changes.</p>
 <section id="sampleBar" hidden><p><b>You're in the sample day.</b> Anything you change here is discarded when you exit.</p><button type="button" id="exitSample" class="primary">Exit sample day</button></section>
 <section id="now"></section>
+<section id="dayView" aria-label="Today at a glance"><div class="day-view-head"><b>Today at a glance</b><span id="dayViewDate"></span></div><div class="day-view-track" id="dayViewTrack"></div><div class="day-view-times"><span>6am</span><span>9am</span><span>12pm</span><span>3pm</span><span>6pm</span><span>9pm</span></div></section>
 
 <section id="card" aria-live="polite" hidden></section>
 <h3>Today</h3>
@@ -140,7 +144,7 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 addEventListener('error', e => { const c = document.getElementById('crash'); c.hidden = false; c.textContent = 'Tempora hit a problem: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + '). Close and reopen the app. If it persists, send a screenshot of this.'; });
 </script>
 <script src="engine.js?v=9"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 <script src="task-scheduler.js?v=3"></script>
 <script>
 (() => {
