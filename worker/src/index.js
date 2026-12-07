@@ -113,7 +113,7 @@ export default {
       const now = Date.now();
       const events = body.events.filter(e => e && typeof e.id === "string" && e.id.length <= 100 &&
         typeof e.title === "string" && e.title.trim() && e.title.length <= 100 &&
-        Number.isFinite(e.dueAt) && e.dueAt > now && e.dueAt < now + 8 * 86400000);
+        Number.isFinite(e.dueAt) && e.dueAt > now - 15 * 60 * 1000 && e.dueAt < now + 8 * 86400000);
       // Reconcile rather than delete/recreate: unchanged events retain their
       // sent state, while changed/new events become pending again.
       const statements = [];
