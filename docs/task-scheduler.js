@@ -92,6 +92,18 @@
     e.preventDefault();const title=$("taskName").value.trim(),start=new Date($("taskStartAt").value).getTime();
     if(!title||!Number.isFinite(start)||!rows.some(r=>r.kind==="work"))return;
     const plans=read(),old=plans.find(p=>p.id===editing),fresh=buildPlan(title,start,rows,editing);
+    const pending=fresh.intervals.filter(i=>i.status!=="done").map(i=>({id:i.id,title:title+" · "+(i.kind==="break"?"Break":"Focus"),start:i.start,end:i.end,kind:i.kind}));
+    const guard=window.TemporaScheduleGuard;
+    const conflicts=guard?guard.conflicts(pending,{excludePlanId:editing}):[];
+    if(conflicts.length){
+      const details=guard.describe(conflicts),next=guard.nearestStart(pending,{excludePlanId:editing});
+      const choice=confirm("Scheduling conflict: this focus plan overlaps another commitment.\\n\\n"+details+"\\n\\nPress OK to move the whole plan to the nearest available start ("+(next?fmt(next):"no free slot found")+"). Press Cancel to decide whether to keep the overlap.");
+      if(choice){
+        if(!next){alert("Tempora could not find a free slot automatically. Please change the start time.");return;}
+        const shift=next-fresh.startAt;fresh.startAt=next;fresh.intervals.forEach(i=>{i.start+=shift;i.end+=shift;});
+        $("taskStartAt").value=new Date(next-new Date(next).getTimezoneOffset()*60000).toISOString().slice(0,16);
+      }else if(!confirm("Save anyway and deliberately keep this overlap? It will remain visible on your day timeline."))return;
+    }
     if(old){fresh.intervals=[...old.intervals.filter(i=>i.status==="done"),...fresh.intervals];plans[plans.findIndex(p=>p.id===editing)]=fresh;}
     else plans.push(fresh);
     write(plans);$("taskEditor").close();editing=null;
