@@ -139,7 +139,7 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 addEventListener('error', e => { const c = document.getElementById('crash'); c.hidden = false; c.textContent = 'Tempora hit a problem: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + '). Close and reopen the app. If it persists, send a screenshot of this.'; });
 </script>
 <script src="engine.js?v=9"></script>
-<script src="app.js?v=13"></script>\n<script src="task-scheduler.js?v=1"></script>
+<script src="app.js?v=13"></script>\n<script src="task-scheduler.js?v=2"></script>
 <script>
 (() => {
   "use strict";
@@ -297,6 +297,7 @@ addEventListener('error', e => { const c = document.getElementById('crash'); c.h
     finally { syncing = false; }
   };
   window.addEventListener("tempora-state-saved", safeSync);
+  window.addEventListener("tempora-task-plans-saved", safeSync);
   window.addEventListener("focus", safeSync);
   window.addEventListener("pageshow", safeSync);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) safeSync(); });
