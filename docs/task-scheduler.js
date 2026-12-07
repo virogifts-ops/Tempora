@@ -77,7 +77,7 @@
       const controls=document.createElement("div");controls.className="task-plan-controls";
       if(active){const finish=document.createElement("button");finish.type="button";finish.className="primary";finish.textContent=active.kind==="work"?"Complete session":"End break";finish.onclick=()=>{iStatus(plan.id,active.id);};controls.append(finish);}
       const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";edit.onclick=()=>openEditor(plan);
-      const del=document.createElement("button");del.type="button";del.textContent="Delete";del.onclick=()=>{if(confirm("Delete this task schedule?"))write(read().filter(p=>p.id!==plan.id));};controls.append(edit,del);
+      const del=document.createElement("button");del.type="button";del.textContent="Delete";del.onclick=()=>{if(confirm("Delete this focus plan?"))write(read().filter(p=>p.id!==plan.id));};controls.append(edit,del);
       card.append(head,meta,bar,detail,segments,controls);host.append(card);
     });
   }
