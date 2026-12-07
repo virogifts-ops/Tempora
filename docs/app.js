@@ -585,8 +585,8 @@ document.addEventListener('visibilitychange', () => {
 
 // Sound alert: only possible while the page is open and visible.
 const SOUND = 'tempora.sound';
-let soundOn = false, audio = null;
-try { soundOn = localStorage.getItem(SOUND) === '1'; } catch (e) {}
+let soundOn = true, audio = null;
+try { const savedSound = localStorage.getItem(SOUND); soundOn = savedSound === null ? true : savedSound === '1'; } catch (e) {}
 function unlockAudio() { // iOS only allows audio to start from a tap
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return Promise.reject(new Error('no audio'));
