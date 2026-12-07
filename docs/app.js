@@ -197,10 +197,16 @@ function renderDayView(now) {
   const track = $('dayViewTrack');
   if (!track) return;
   track.replaceChildren();
+  const prefs = (() => { try { return JSON.parse(localStorage.getItem('tempora.dayView.v1')) || {}; } catch { return {}; } })();
+  const startText = prefs.start || '05:00', endText = prefs.end || '00:00';
   $('dayViewDate').textContent = new Date().toLocaleDateString([], {weekday:'short', day:'numeric', month:'short'});
-  const start = new Date(); start.setHours(6,0,0,0);
-  const end = new Date(start); end.setHours(22,0,0,0);
+  const start = new Date(); start.setHours(...startText.split(':').map(Number),0,0);
+  const end = new Date(start); end.setDate(end.getDate() + (endText <= startText ? 1 : 0)); end.setHours(...endText.split(':').map(Number),0,0);
   const span = end - start;
+  const startInput=$('dayViewStart'), endInput=$('dayViewEnd');
+  if(startInput && document.activeElement!==startInput) startInput.value=startText;
+  if(endInput && document.activeElement!==endInput) endInput.value=endText;
+  $('dayViewTimes').replaceChildren(...Array.from({length:6},(_,i)=>{const label=document.createElement('span');const time=new Date(start.getTime()+span*i/5);label.textContent=time.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});return label;}));
   const blocks = [];
   for (const item of state.items) {
     const s = Math.max(start.getTime(), item.start), e = Math.min(end.getTime(), item.end);
@@ -215,8 +221,12 @@ function renderDayView(now) {
   } catch (e) {}
   const make = (tag, cls, txt) => { const n=document.createElement(tag); n.className=cls; if(txt)n.textContent=txt; return n; };
   blocks.sort((a,b)=>a.s-b.s);
+  const occupied = [];
   for (const b of blocks) {
-    const node=make('div','day-view-block '+b.kind+(b.done?' done':''),b.title);
+    const prior = occupied.filter(x=>b.s<x.e && b.e>x.s);
+    if(prior.length) b.conflict=true;
+    occupied.push(b);
+    const node=make('div','day-view-block '+b.kind+(b.done?' done':'')+(b.conflict?' conflict':''),b.title);
     node.style.left=((b.s-start.getTime())/span*100)+'%';
     node.style.width=Math.max(1,(b.e-b.s)/span*100)+'%';
     node.style.top=(b.lane*26+3)+'px';
@@ -236,6 +246,8 @@ function render() {
   const now = Date.now();
   renderNow(now); renderCard(now); renderList(); renderDayView(now);
   $('hardstop').value = state.hardStop;
+  const viewPrefs = (() => { try { return JSON.parse(localStorage.getItem('tempora.dayView.v1')) || {}; } catch { return {}; } })();
+  $('dayViewStart').value = viewPrefs.start || '05:00'; $('dayViewEnd').value = viewPrefs.end || '00:00';
   $('sampleBar').hidden = !state.backup;
   $('sample').textContent = state.backup ? 'Restart sample' : 'Try sample day';
 }
@@ -271,6 +283,18 @@ $('form').onsubmit = e => {
     done: $('done').checked, didNotFit: !!(same && old.didNotFit), alert: $('alert').checked };
   if (!same) delete state.quiet[item.id];
   const isNew = !old;
+  const guard = window.TemporaScheduleGuard;
+  const proposed = [{id:item.id,title:item.title,start:item.start,end:item.end,kind:item.flexible?'task':'fixed task'}];
+  const conflicts = guard ? guard.conflicts(proposed,{excludeTaskId:item.id}) : [];
+  if (conflicts.length) {
+    const details = guard.describe(conflicts);
+    const next = guard.nearestStart(proposed,{excludeTaskId:item.id});
+    const choice = confirm('Scheduling conflict: this task overlaps another commitment.\\n\\n'+details+'\\n\\nPress OK to move it to the nearest available time ('+(next ? hhmm(next) : 'no free slot found')+'). Press Cancel to choose whether to keep the overlap.');
+    if (choice) {
+      if (!next) { alert('Tempora could not find a free slot automatically. Please change the time.'); return; }
+      const duration=item.end-item.start; item.start=next; item.end=next+duration; $('start').value=hhmm(item.start);
+    } else if (!confirm('Save anyway and deliberately keep this overlap? You will see the conflict on your day timeline.')) return;
+  }
   state.items = state.items.filter(i => i.id !== item.id).concat(item);
   $('editor').close(); commit();
   if (isNew && item.flexible && item.alert) window.dispatchEvent(new Event('tempora-notifications-needed'));
@@ -363,6 +387,11 @@ $('sample').onclick = () => {
 };
 $('exitSample').onclick = () => { exitSample(); commit(); scrollTo(0, 0); };
 $('hardstop').onchange = e => { if (e.target.value) { state.hardStop = e.target.value; commit(); } };
+['dayViewStart','dayViewEnd'].forEach(id=>$(id).onchange=()=>{
+  const start=$('dayViewStart').value||'05:00',end=$('dayViewEnd').value||'00:00';
+  if(start===end){alert('Choose different start and end times for your day view.');render();return;}
+  localStorage.setItem('tempora.dayView.v1',JSON.stringify({start,end}));renderDayView(Date.now());
+});
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
 // iOS Safari can ignore the viewport zoom settings, so also cancel pinch and double-click zoom.
