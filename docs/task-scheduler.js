@@ -64,8 +64,13 @@
       const active=plan.intervals.find(i=>i.status==="pending"&&i.start<=now&&now<i.end);
       const next=plan.intervals.find(i=>i.status==="pending"&&i.end>now);
       const head=document.createElement("div");head.className="task-plan-heading";
-      const title=document.createElement("strong");title.textContent=plan.title;
-      const state=document.createElement("span");state.className="task-plan-status";state.textContent=complete>=total?"Completed":active?(active.kind==="work"?"Focus session":"Break"):"Scheduled";head.append(title,state);
+      const titleWrap=document.createElement("span");titleWrap.className="task-plan-title-wrap";
+      const swatch=document.createElement("i");swatch.className="task-plan-colour-swatch";
+      const palette=["#78947B","#A6B58C","#B58B68","#C5A77C","#8FA69A","#A88D78","#9DAD83","#B6A18A"];
+      let colourHash=0;for(const ch of String(plan.id||""))colourHash=(colourHash*31+ch.charCodeAt(0))|0;
+      const colour=palette[Math.abs(colourHash)%palette.length];swatch.style.backgroundColor=colour;
+      const title=document.createElement("strong");title.textContent=plan.title;titleWrap.append(swatch,title);
+      const state=document.createElement("span");state.className="task-plan-status";state.textContent=complete>=total?"Completed":active?(active.kind==="work"?"Focus session":"Break"):"Scheduled";head.append(titleWrap,state);
       const meta=document.createElement("small");meta.textContent=day(plan.startAt)+" · "+fmt(plan.startAt)+" · "+mins(total/60000)+" focus";
       const bar=document.createElement("div");bar.className="task-plan-progress";const fill=document.createElement("i");fill.style.width=(total?complete/total*100:0)+"%";bar.append(fill);
       const detail=document.createElement("p");detail.className="task-plan-detail";
