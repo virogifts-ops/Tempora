@@ -397,7 +397,6 @@ function render() {
   renderNow(now); renderCard(now); renderList(); renderDayView(now);
   $('hardstop').value = state.hardStop;
   $('sampleBar').hidden = !state.backup;
-  $('sample').textContent = state.backup ? 'Restart sample' : 'Try sample day';
 }
 
 let editing = null;
@@ -518,26 +517,8 @@ function showStep(n) {
 function openTour() { showStep(0); $('tour').showModal(); $('tourTitle').focus(); }
 $('help').onclick = () => { $('settingsDialog').close(); openTour(); };
 $('settingsTutorial').onclick = () => { $('settingsDialog').close(); openTour(); };
-function startSampleWithTour() {
-  $('welcome').close();
-  $('settingsDialog').close();
-  $('sample').click();
-  openTour();
-}
-$('settingsSample').onclick = startSampleWithTour;
-$('welcomeSample').onclick = startSampleWithTour;
-$('welcomeOwn').onclick = () => { $('welcome').close(); openTour(); };
-$('welcomeSkip').onclick = () => $('welcome').close();
-$('welcome').addEventListener('close', () => { try { localStorage.setItem('tempora.welcomeSeen', '1'); } catch {} });
-$('tourNext').onclick = () => step < TOUR.length - 1 ? showStep(step + 1) : $('tour').close();
-$('tourBack').onclick = () => showStep(step - 1);
-$('tourSkip').onclick = () => $('tour').close();
-$('tourSample').onclick = () => { $('tour').close(); $('sample').click(); };
-$('tour').addEventListener('close', () => { try { localStorage.setItem(SEEN, '1'); } catch (e) {} });
-
-$('add').onclick = () => openEditor(null);
-$('sample').onclick = () => {
-  if (!state.backup) {
+function startSampleDay() {
+if (!state.backup) {
     const { items, hardStop, quiet, log } = state;
     state.backup = JSON.parse(JSON.stringify({ items, hardStop, quiet, log }));
   }
@@ -550,7 +531,26 @@ $('sample').onclick = () => {
   state.quiet = {};
   commit();
   scrollTo(0, 0);
-};
+}
+function startSampleWithTour() {
+  $('welcome').close();
+  $('settingsDialog').close();
+  startSampleDay();
+  openTour();
+}
+
+$('settingsSample').onclick = startSampleWithTour;
+$('welcomeSample').onclick = startSampleWithTour;
+$('welcomeOwn').onclick = () => { $('welcome').close(); openTour(); };
+$('welcomeSkip').onclick = () => $('welcome').close();
+$('welcome').addEventListener('close', () => { try { localStorage.setItem('tempora.welcomeSeen', '1'); } catch {} });
+$('tourNext').onclick = () => step < TOUR.length - 1 ? showStep(step + 1) : $('tour').close();
+$('tourBack').onclick = () => showStep(step - 1);
+$('tourSkip').onclick = () => $('tour').close();
+$('tourSample').onclick = () => { $('tour').close(); startSampleDay(); };
+$('tour').addEventListener('close', () => { try { localStorage.setItem(SEEN, '1'); } catch (e) {} });
+
+$('add').onclick = () => openEditor(null);
 $('exitSample').onclick = () => { exitSample(); commit(); scrollTo(0, 0); };
 $('hardstop').onchange = e => { if (e.target.value) { state.hardStop = e.target.value; commit(); } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
@@ -585,8 +585,8 @@ document.addEventListener('visibilitychange', () => {
 
 // Sound alert: only possible while the page is open and visible.
 const SOUND = 'tempora.sound';
-let soundOn = false, audio = null;
-try { soundOn = localStorage.getItem(SOUND) === '1'; } catch (e) {}
+let soundOn = true, audio = null;
+try { const savedSound = localStorage.getItem(SOUND); soundOn = savedSound === null ? true : savedSound === '1'; } catch (e) {}
 function unlockAudio() { // iOS only allows audio to start from a tap
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return Promise.reject(new Error('no audio'));

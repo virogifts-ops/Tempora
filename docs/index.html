@@ -119,8 +119,8 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 </div>
 <div class="settingsSection">
 <h3>Sound alert</h3>
-<p>Plays a sound when a task ends while Tempora is open and on screen. It cannot alert you when the app is closed.</p>
-<div class="row"><button type="button" id="soundToggle" aria-pressed="false">Sound alert: Off</button><button type="button" id="soundTest" hidden>Test sound</button></div>
+<p>On by default. Plays a sound when a task ends while Tempora is open and on screen. It cannot alert you when the app is closed.</p>
+<div class="row"><button type="button" id="soundToggle" aria-pressed="true">Sound alert: On</button><button type="button" id="soundTest" hidden>Test sound</button></div>
 <small id="soundNote" role="status"></small>
 </div>
 <div class="settingsSection">
@@ -183,7 +183,7 @@ addEventListener('error', e => { const c = document.getElementById('crash'); c.h
 </script>
 <script src="engine.js?v=9"></script>
 <script src="schedule-guard.js?v=2"></script>
-<script src="app.js?v=27"></script>
+<script src="app.js?v=28"></script>
 <script src="task-scheduler.js?v=7"></script>
 <script>
 (() => {
