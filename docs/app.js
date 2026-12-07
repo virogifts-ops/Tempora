@@ -494,11 +494,13 @@ $('adjustCancel').onclick = () => $('adjust').close();
 
 // First-run tutorial. Static text only, so innerHTML is safe here.
 const TOUR = [
-  ['What Tempora does', '<p>It shows how much time is left on what you\'re doing now.</p><p>If you run over, it suggests new times for the rest of your day.</p>'],
-  ['1. Add your day', '<p>Tap <b>Add task</b>. Give it a name, start time, length in minutes and type:</p><ul><li><b>Flexible</b>: can move later, like emails or tidying. “Must” and “nice” are labels for you; both move the same way.</li><li><b>Fixed</b>: never moves, like a meeting or appointment.</li></ul><p>Set <b>Hard stop</b> to the time you want to finish by.</p>'],
-  ['2. Follow the bar', '<p>The bar under <b>NOW</b> shrinks as your time runs out. It appears for flexible tasks.</p><p>Tap <b>Done</b> when you finish.</p>'],
-  ['3. If you run over', '<p>When time is up, you can tap <b>I finished</b> or <b>Re-plan now</b>. After 5 minutes, a new plan appears:</p><ul><li><b>Accept</b>: use the new times.</li><li><b>Adjust</b>: change them first.</li><li><b>Not now</b>: hide it for 15 minutes.</li><li><b>I already finished</b>: mark it done.</li></ul><p>Anything that can\'t finish by your hard stop shows <b>Did not fit</b>.</p>'],
-  ['Good to know', '<ul><li>Tap any task in <b>Today</b> to edit or delete it.</li><li>Turn on <b>Sound alert</b> to hear when time is up. Keep Tempora open with the screen on: the sound can\'t play when locked or closed. For alerts then, enable <b>iPhone notifications</b>.</li><li>It doesn\'t connect to your calendar. Tasks clear each new day.</li><li>To install on iPhone: in Safari, tap Share, then Add to Home Screen.</li></ul><p><b>Try sample day</b> starts with one task already 10 minutes over, so you can practise. Tap <b>Exit sample day</b> to go back to your own.</p>']
+  ['What Tempora does', '<p>Tempora helps you plan one thing at a time, see what is happening now and adjust the rest of your day when things run over.</p>'],
+  ['1. Your day at a glance', '<p>The compact timeline directly under the header moves with your local time. It shows recent time and what is coming next. Each task has a distinct colour, so you can recognise it without reading every label.</p>'],
+  ['2. Add your day', '<p>Tap <b>Add task</b>. Give it a name, start time, length and type:</p><ul><li><b>Flexible</b>: can move later.</li><li><b>Fixed</b>: stays put, like an appointment.</li></ul><p>Tempora warns about overlapping commitments. Set <b>Hard stop</b> for your preferred finish time.</p>'],
+  ['3. Follow the countdown', '<p>The bar under <b>NOW</b> shrinks as time runs out and matches the task colour. Tap <b>Done</b> when you finish.</p>'],
+  ['4. Focus Sessions', '<p>Use <b>Focus Sessions</b> for planned work intervals with breaks. You can use smart suggestions or customise intervals yourself. Focus Sessions use a darker green so they stand out from ordinary tasks.</p>'],
+  ['5. If you run over', '<p>Tempora can suggest a revised plan. Accept it, adjust the times or leave things as they are. Fixed appointments are not automatically moved.</p>'],
+  ['Good to know', '<ul><li>Tap a task to edit or delete it.</li><li>Enable sound or iPhone notifications in Settings.</li><li>Use Settings → Try sample day to practise again, or Settings → Tutorial walkthrough to replay this guide.</li><li>Tasks clear each new day. Tempora does not currently sync with your calendar.</li></ul><p>In the sample day, your real schedule is backed up and restored when you exit.</p>']
 ];
 const SEEN = 'tempora.tourSeen';
 let step = 0;
@@ -515,6 +517,18 @@ function showStep(n) {
 }
 function openTour() { showStep(0); $('tour').showModal(); $('tourTitle').focus(); }
 $('help').onclick = () => { $('settingsDialog').close(); openTour(); };
+$('settingsTutorial').onclick = () => { $('settingsDialog').close(); openTour(); };
+function startSampleWithTour() {
+  $('welcome').close();
+  $('settingsDialog').close();
+  $('sample').click();
+  openTour();
+}
+$('settingsSample').onclick = startSampleWithTour;
+$('welcomeSample').onclick = startSampleWithTour;
+$('welcomeOwn').onclick = () => { $('welcome').close(); openTour(); };
+$('welcomeSkip').onclick = () => $('welcome').close();
+$('welcome').addEventListener('close', () => { try { localStorage.setItem('tempora.welcomeSeen', '1'); } catch {} });
 $('tourNext').onclick = () => step < TOUR.length - 1 ? showStep(step + 1) : $('tour').close();
 $('tourBack').onclick = () => showStep(step - 1);
 $('tourSkip').onclick = () => $('tour').close();
@@ -640,9 +654,9 @@ function checkAlerts() {
 }
 checkAlerts();
 setInterval(checkAlerts, 1000);
-let seen = false;
-try { seen = !!localStorage.getItem(SEEN); } catch (e) {}
-if (!seen) openTour();
+let welcomed = false;
+try { welcomed = !!localStorage.getItem('tempora.welcomeSeen'); } catch (e) {}
+if (!welcomed) $('welcome').showModal();
 setInterval(render, 1000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
