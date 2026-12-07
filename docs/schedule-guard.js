@@ -31,14 +31,18 @@
   function nearestStart(intervals, options = {}) {
     if (!intervals.length) return null;
     const first = Math.min(...intervals.map(x=>x.start));
+    const last = Math.max(...intervals.map(x=>x.end));
+    const dayEnd = new Date(first); dayEnd.setHours(24,0,0,0);
+    const maxShift = dayEnd.getTime() - last;
     const existing = reservations(options);
     let shift = 0;
     for (let pass=0; pass<100; pass++) {
       const moved = intervals.map(x=>({start:x.start+shift,end:x.end+shift}));
       const hits = conflictsAgainst(moved, existing);
-      if (!hits.length) return first + shift;
-      const next = Math.max(...hits.map(h=>h.booked.end - h.candidate.start + shift));
-      if (!(next > shift)) return null;
+      if (!hits.length) return shift <= maxShift ? first + shift : null;
+      // Shift the whole plan just beyond the latest conflicting reservation.
+      const next = Math.max(...hits.map(h=>h.booked.end - (h.candidate.start - shift)));
+      if (!(next > shift) || next > maxShift) return null;
       shift = next;
     }
     return null;
