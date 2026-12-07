@@ -198,7 +198,7 @@ addEventListener('error', e => { const c = document.getElementById('crash'); c.h
     try { plans = JSON.parse(localStorage.getItem("tempora.taskPlans.v1")) || []; } catch {}
     for (const plan of plans) {
       for (const interval of (plan.intervals || [])) {
-        if (interval.status !== "pending" || !Number.isFinite(interval.end) || interval.end <= now - 15 * 60 * 1000) continue;
+        if (interval.status !== "pending" || !Number.isFinite(interval.end) || interval.end <= now) continue;
         events.push({
           id: String(plan.id) + "-" + String(interval.id),
           title: String(plan.title || "Task") + (interval.kind === "break" ? " · Break finished" : " · Focus session finished"),
