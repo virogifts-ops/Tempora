@@ -61,7 +61,7 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 #dailyReport li{margin:5px 0}
 #dailyReport .row{margin-top:12px}
 #dailyReport button{flex:1}
-</style>
+#welcome{padding:24px}#welcome h2{margin:0 0 10px;font-size:25px}#welcome p{color:#555}#welcome .row{margin-top:16px}#welcome .row button{flex:1}#welcomeSkip{margin-top:8px}</style>
 </head>
 <body>
 <main>
@@ -76,7 +76,7 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <h3>Today</h3>
 <p id="empty">Nothing here yet. Tap <b>Add task</b> to put in something you plan to do today, or <b>Try sample day</b> to practise.</p>
 <ul id="list"></ul>
-<div class="row"><button id="add" class="primary">Add task</button><button id="sample">Try sample day</button></div>
+<div class="row"><button id="add" class="primary">Add task</button></div>
 
 <section id="taskScheduler" aria-labelledby="taskSchedulerTitle">
 <h2 id="taskSchedulerTitle">Focus Sessions</h2>
@@ -124,6 +124,11 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <small id="soundNote" role="status"></small>
 </div>
 <div class="settingsSection">
+<h3>Learn Tempora</h3>
+<p>Try a safe demonstration day or replay the guided walkthrough whenever you need a refresher.</p>
+<div class="row"><button type="button" id="settingsSample" class="primary">Try sample day</button><button type="button" id="settingsTutorial">Tutorial walkthrough</button></div>
+</div>
+<div class="settingsSection">
 <h3>How Tempora works</h3>
 <p><b>Plan your day:</b> Add tasks with a start time and duration. Flexible events can move; fixed events never move.</p>
 <p><b>When time runs over:</b> Tempora offers a revised plan. Accept it, adjust it, or dismiss it for a while.</p>
@@ -166,6 +171,7 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <dialog id="adjust"><h2>Adjust your day</h2><div id="rows"></div><p id="problem" class="warn" role="alert"></p>
 <div class="row"><button id="adjustSave" class="primary">Accept</button><button id="adjustCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="undo">Undo</button></div>
+<dialog id="welcome" aria-labelledby="welcomeTitle"><h2 id="welcomeTitle">Welcome to Tempora</h2><p>Want to see how your day can work?</p><p>Try a sample day with a guided walkthrough, or jump straight in and plan your own day.</p><div class="row"><button type="button" id="welcomeSample" class="primary">Try a sample day</button><button type="button" id="welcomeOwn">Set up my own day</button></div><button type="button" id="welcomeSkip" class="link">Maybe later</button></dialog>
 <dialog id="tour" aria-labelledby="tourTitle">
 <small id="tourCount"></small><h2 id="tourTitle" tabindex="-1" autofocus></h2><div id="tourBody"></div>
 <div class="row"><button type="button" id="tourNext" class="primary"></button><button type="button" id="tourBack">Back</button><button type="button" id="tourSample">Try sample day</button></div>
@@ -177,7 +183,7 @@ addEventListener('error', e => { const c = document.getElementById('crash'); c.h
 </script>
 <script src="engine.js?v=9"></script>
 <script src="schedule-guard.js?v=2"></script>
-<script src="app.js?v=26"></script>
+<script src="app.js?v=27"></script>
 <script src="task-scheduler.js?v=7"></script>
 <script>
 (() => {
