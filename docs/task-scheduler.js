@@ -83,7 +83,7 @@
   }
   function iStatus(pid,iid){const plans=read(),p=plans.find(x=>x.id===pid),i=p?.intervals.find(x=>x.id===iid);if(i)i.status="done";write(plans);}
   $("taskAdd").onclick=()=>openEditor(null);
-  $("taskMode").onchange=()=>{const manual=$("taskMode").value==="manual";$("taskCustomRows").hidden=!manual;if(!manual){rows=smart(Math.max(1,+$("taskTotalMinutes").value||60),Math.max(1,+$("taskFocusMinutes").value||25),Math.max(1,+$("taskBreakMinutes").value||5),Math.max(1,+$("taskLongEvery").value||4),Math.max(1,+$("taskLongBreak").value||15));drawRows();}};
+  $("taskMode").onchange=()=>{const manual=$("taskMode").value==="manual";$("taskCustomRows").hidden=!manual;$("taskSmartOptions").hidden=manual;if(!manual){rows=smart(Math.max(1,+$("taskTotalMinutes").value||60),Math.max(1,+$("taskFocusMinutes").value||25),Math.max(1,+$("taskBreakMinutes").value||5),Math.max(1,+$("taskLongEvery").value||4),Math.max(1,+$("taskLongBreak").value||15));drawRows();}};
   ["taskTotalMinutes","taskFocusMinutes","taskBreakMinutes","taskLongEvery","taskLongBreak"].forEach(id=>$(id).onchange=()=>{if($("taskMode").value==="smart")$("taskMode").dispatchEvent(new Event("change"));});
   $("taskAddInterval").onclick=()=>{rows.push({kind:"work",minutes:25});drawRows();};
   $("taskAddBreak").onclick=()=>{rows.push({kind:"break",minutes:5});drawRows();};
