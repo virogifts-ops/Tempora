@@ -209,21 +209,15 @@ function renderDayView(now) {
   const track = $('dayViewTrack');
   if (!track) return;
   track.replaceChildren();
-  const prefs = (() => { try { return JSON.parse(localStorage.getItem('tempora.dayView.v1')) || {}; } catch { return {}; } })();
-  const startText = prefs.start || '05:00', endText = prefs.end || '00:00';
   const today = new Date(now);
   $('dayViewDate').textContent = today.toLocaleDateString([], {weekday:'short', day:'numeric', month:'short'});
-  // The configured start is the earliest point in the day view. As time passes,
-  // slide the visible window forward while retaining at most one hour of history.
-  const dayStart = new Date(today); dayStart.setHours(...startText.split(':').map(Number),0,0);
-  const end = new Date(today); end.setHours(...endText.split(':').map(Number),0,0);
-  if (end <= dayStart || end <= now) end.setDate(end.getDate()+1);
-  const trailingHour = new Date(now - 60*60*1000);
-  const start = trailingHour > dayStart ? trailingHour : dayStart;
+  // Follow the user's local clock continuously, keeping at most one hour behind.
+  // At midnight, roll into the new day and show the first two hours (to 02:00).
+  const end = new Date(today);
+  if (today.getHours() < 2) end.setHours(2,0,0,0);
+  else end.setHours(24,0,0,0);
+  const start = new Date(now - 60*60*1000);
   const span = Math.max(1,end - start);
-  const startInput=$('dayViewStart'), endInput=$('dayViewEnd');
-  if(startInput && document.activeElement!==startInput) startInput.value=startText;
-  if(endInput && document.activeElement!==endInput) endInput.value=endText;
   $('dayViewTimes').replaceChildren(...Array.from({length:6},(_,i)=>{const label=document.createElement('span');const time=new Date(start.getTime()+span*i/5);label.textContent=time.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});return label;}));
   const blocks = [];
   for (const item of state.items) {
@@ -408,11 +402,6 @@ $('sample').onclick = () => {
 };
 $('exitSample').onclick = () => { exitSample(); commit(); scrollTo(0, 0); };
 $('hardstop').onchange = e => { if (e.target.value) { state.hardStop = e.target.value; commit(); } };
-['dayViewStart','dayViewEnd'].forEach(id=>$(id).onchange=()=>{
-  const start=$('dayViewStart').value||'05:00',end=$('dayViewEnd').value||'00:00';
-  if(start===end){alert('Choose different start and end times for your day view.');render();return;}
-  localStorage.setItem('tempora.dayView.v1',JSON.stringify({start,end}));renderDayView(Date.now());
-});
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
 // iOS Safari can ignore the viewport zoom settings, so also cancel pinch and double-click zoom.
