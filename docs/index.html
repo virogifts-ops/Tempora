@@ -61,7 +61,7 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 #dailyReport li{margin:5px 0}
 #dailyReport .row{margin-top:12px}
 #dailyReport button{flex:1}
-#welcome{padding:24px}#welcome h2{margin:0 0 10px;font-size:25px}#welcome p{color:#555}#welcome .row{margin-top:16px}#welcome .row button{flex:1}#welcomeSkip{margin-top:8px}</style>
+#welcome{padding:24px}#welcome h2{margin:0 0 10px;font-size:25px}#welcome p{color:#555}#welcome .row{margin-top:16px}#welcome .row button{flex:1}#welcomeSkip{margin-top:8px}.now-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 9px}.now-heading h2{margin:0;min-width:0;overflow-wrap:anywhere;font-size:20px}.now-done{flex:0 0 auto;min-height:34px;padding:5px 13px;font-size:14px;border-radius:9px}.bar{height:12px;border-radius:7px}#liveCountdown{margin:6px 0 0;font-size:14px;color:#666}.focus-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.focus-section-heading h2{margin:0}.focus-section-heading button{min-height:34px;padding:5px 13px;font-size:14px;border-radius:9px}#taskScheduler>p{margin:5px 0 10px}</style>
 </head>
 <body>
 <main>
@@ -74,16 +74,16 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 
 <section id="card" aria-live="polite" hidden></section>
 <h3>Today</h3>
-<p id="empty">Nothing here yet. Tap <b>Add task</b> to put in something you plan to do today, or <b>Try sample day</b> to practise.</p>
+<p id="empty">Nothing here yet. Tap <b>Add task</b> to put in something you plan to do today, or use <b>Settings → Learn Tempora → Try sample day</b> to practise.</p>
 <ul id="list"></ul>
 <div class="row"><button id="add" class="primary">Add task</button></div>
 
 <section id="taskScheduler" aria-labelledby="taskSchedulerTitle">
-<h2 id="taskSchedulerTitle">Focus Sessions</h2>
+<div class="focus-section-heading"><h2 id="taskSchedulerTitle">Focus Sessions</h2><button type="button" id="taskAdd" class="primary">Create</button></div>
 <p>Plan focused work intervals with scheduled breaks. Tempora tracks your sessions and reminds you when it is time to switch.</p>
 <div id="taskPlanList"></div>
 <p id="taskEmpty">No focus plans yet. Create one to get started.</p>
-<button type="button" id="taskAdd" class="primary">Create focus plan</button>
+
 </section>
 <label>Hard stop <input id="hardstop" type="time"></label>
 <dialog id="taskEditor"><form id="taskForm">
@@ -183,7 +183,7 @@ addEventListener('error', e => { const c = document.getElementById('crash'); c.h
 </script>
 <script src="engine.js?v=9"></script>
 <script src="schedule-guard.js?v=2"></script>
-<script src="app.js?v=28"></script>
+<script src="app.js?v=29"></script>
 <script src="task-scheduler.js?v=7"></script>
 <script>
 (() => {
