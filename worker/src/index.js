@@ -88,6 +88,17 @@ export default {
     if (url.pathname === "/api/config" && request.method === "GET") {
       return response(request, env, { vapidPublicKey: env.VAPID_PUBLIC_KEY || "" });
     }
+    if (url.pathname === "/api/health" && request.method === "GET") {
+      try {
+        if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) throw new Error("VAPID configuration is incomplete");
+        await createVapidJwt("https://web.push.apple.com/", env);
+        await env.DB.prepare("SELECT 1 AS ok").first();
+        return response(request, env, { ok: true, vapid: "ready", database: "ready" });
+      } catch (error) {
+        console.error("Health check failed", String(error?.message || error));
+        return response(request, env, { ok: false, error: String(error?.message || error) }, 500);
+      }
+    }
     if (url.pathname === "/api/register" && request.method === "POST") {
       const body = await bodyJson(request);
       if (!body || !validId(body.deviceId) || !validToken(body.token) || !body.subscription?.endpoint || !body.subscription?.keys?.p256dh || !body.subscription?.keys?.auth) {
