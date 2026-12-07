@@ -182,9 +182,11 @@ function renderNow(now) {
     const bar = el('div', { className: 'bar' }, el('i', { id: 'liveProgress' }));
     bar.firstChild.style.width = (100 * (current.end - now) / (current.end - current.start)) + '%';
     bar.firstChild.style.backgroundColor = taskColour(current.id);
-    box.append(el('small', { textContent: 'NOW' }), el('h2', { textContent: current.title }), bar,
-      el('p', { id: 'liveCountdown', 'aria-live': 'off' }),
-      button('Done', () => markDone(current.id), 'primary'));
+    const heading = el('div', { className: 'now-heading' },
+      el('h2', { textContent: current.title }),
+      button('Done', () => markDone(current.id), 'compact-done'));
+    box.append(el('small', { textContent: 'NOW' }), heading, bar,
+      el('p', { id: 'liveCountdown', 'aria-live': 'off' }));
     updateLiveCountdown(current, now);
   } else {
     box.append(el('h2', { textContent: 'No flexible block now' }),
