@@ -186,6 +186,11 @@ function makeSwipeable(row, id) {
   row.addEventListener('click', e => { if (mode === 'swiped') { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 
+const TASK_COLOURS = ['#78947B','#A6B58C','#B58B68','#C5A77C','#8FA69A','#A88D78','#9DAD83','#B6A18A'];
+function taskColour(id) {
+  let hash=0; for(const ch of String(id||'')) hash=(hash*31+ch.charCodeAt(0))|0;
+  return TASK_COLOURS[Math.abs(hash)%TASK_COLOURS.length];
+}
 function renderList() {
   const list = $('list'); list.replaceChildren();
   for (const i of [...state.items].sort(byStart)) {
@@ -194,7 +199,10 @@ function renderList() {
       button('', () => openEditor(i.id), 'item'));
     list.append(row);
     makeSwipeable(row, i.id);
+    const swatch = el('i', { className: 'task-colour-swatch', ariaHidden: 'true' });
+    swatch.style.backgroundColor = taskColour(i.id);
     row.lastChild.append(
+      swatch,
       el('span', {}, el('b', { textContent: i.title }), el('small', { textContent: `${fmt(i.start)}–${fmt(i.end)}` })),
       el('em', { textContent: status }));
   }
@@ -222,13 +230,13 @@ function renderDayView(now) {
   const blocks = [];
   for (const item of state.items) {
     const s = Math.max(start.getTime(), item.start), e = Math.min(end.getTime(), item.end);
-    if (e > s) blocks.push({s,e,title:item.title,kind:item.flexible?'flexible':'fixed',done:item.done,lane:0});
+    if (e > s) blocks.push({s,e,title:item.title,kind:item.flexible?'flexible':'fixed',done:item.done,lane:0,colour:taskColour(item.id)});
   }
   try {
     const plans = JSON.parse(localStorage.getItem('tempora.taskPlans.v1')) || [];
     for (const plan of plans) for (const interval of (plan.intervals || [])) {
       const s = Math.max(start.getTime(), interval.start), e = Math.min(end.getTime(), interval.end);
-      if (e > s) blocks.push({s,e,title:plan.title,kind:interval.kind==='break'?'break':'focus',done:interval.status==='done',lane:1});
+      if (e > s) blocks.push({s,e,title:plan.title,kind:interval.kind==='break'?'break':'focus',done:interval.status==='done',lane:1,colour:taskColour(plan.id)});
     }
   } catch (e) {}
   const make = (tag, cls, txt) => { const n=document.createElement(tag); n.className=cls; if(txt)n.textContent=txt; return n; };
@@ -237,7 +245,8 @@ function renderDayView(now) {
     if(blocks[i].s<blocks[j].e && blocks[i].e>blocks[j].s) { blocks[i].conflict=true; blocks[j].conflict=true; }
   }
   for (const b of blocks) {
-    const node=make('div','day-view-block '+b.kind+(b.done?' done':'')+(b.conflict?' conflict':''),b.title);
+    const node=make('div','day-view-block '+b.kind+(b.done?' done':'')+(b.conflict?' conflict':''));
+    node.style.backgroundColor = b.kind==='break' ? '#D8D8CC' : b.colour;
     node.style.left=((b.s-start.getTime())/span*100)+'%';
     node.style.width=Math.max(1,(b.e-b.s)/span*100)+'%';
     node.style.top=(b.lane*26+3)+'px';
