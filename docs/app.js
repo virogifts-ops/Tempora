@@ -186,28 +186,44 @@ function makeSwipeable(row, id) {
   row.addEventListener('click', e => { if (mode === 'swiped') { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 
+// Distinct earthy hues are spaced so neighbouring blocks are easy to scan.
+// Focus plans keep their special deep-green treatment.
 const TASK_COLOURS = [
-  {family:'green',value:'#78947B'},
-  {family:'clay',value:'#B58B68'},
-  {family:'sand',value:'#C5A77C'},
-  {family:'earth',value:'#A88D78'},
-  {family:'stone',value:'#929681'}
+  {family:'sage',value:'#829B83'},
+  {family:'clay',value:'#B8755D'},
+  {family:'slate',value:'#7893A6'},
+  {family:'ochre',value:'#C5A15D'},
+  {family:'plum',value:'#A38A9D'},
+  {family:'tan',value:'#A78A68'}
 ];
 function taskColourMap() {
   const entries = new Map();
-  for (const item of state.items || []) entries.set(item.id,{id:item.id,start:item.start});
+  for (const item of state.items || []) entries.set(item.id,{id:item.id,start:item.start,type:'task'});
   try {
     const plans=JSON.parse(localStorage.getItem('tempora.taskPlans.v1'))||[];
-    for(const plan of plans) entries.set(plan.id,{id:plan.id,start:plan.startAt});
+    for(const plan of plans) entries.set(plan.id,{id:plan.id,start:plan.startAt,type:'focus'});
   } catch {}
   const ordered=[...entries.values()].sort((a,b)=>a.start-b.start||String(a.id).localeCompare(String(b.id)));
   const result=new Map();
   let previousFamily='';
+  let paletteCursor=0;
   for(const entry of ordered) {
-    const choices=TASK_COLOURS.filter(c=>c.family!==previousFamily);
-    let hash=0;for(const ch of String(entry.id||''))hash=(hash*31+ch.charCodeAt(0))|0;
-    const chosen=choices[Math.abs(hash)%choices.length];
-    result.set(entry.id,chosen.value);previousFamily=chosen.family;
+    if(entry.type==='focus') {
+      previousFamily='focus-green';
+      continue;
+    }
+    let chosen=null;
+    for(let attempt=0;attempt<TASK_COLOURS.length;attempt++) {
+      const candidate=TASK_COLOURS[(paletteCursor+attempt)%TASK_COLOURS.length];
+      if(candidate.family===previousFamily) continue;
+      if(previousFamily==='focus-green' && candidate.family==='sage') continue;
+      chosen=candidate;
+      paletteCursor=(paletteCursor+attempt+1)%TASK_COLOURS.length;
+      break;
+    }
+    if(!chosen) chosen=TASK_COLOURS[paletteCursor];
+    result.set(entry.id,chosen.value);
+    previousFamily=chosen.family;
   }
   return result;
 }
