@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
-  const write = plans => { localStorage.setItem(KEY, JSON.stringify(plans)); render(); };
+  const write = plans => { localStorage.setItem(KEY, JSON.stringify(plans)); window.dispatchEvent(new Event("tempora-task-plans-saved")); render(); };
   const fmt = ms => new Date(ms).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
   const day = ms => new Date(ms).toLocaleDateString([], {weekday:"short",day:"numeric",month:"short"});
   const mins = n => n >= 60 ? Math.floor(n/60)+"h "+(n%60 ? n%60+"m" : "") : n+" min";
