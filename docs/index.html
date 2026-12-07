@@ -16,7 +16,7 @@
 *{box-sizing:border-box;touch-action:pan-x pan-y}html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:hidden}[hidden]{display:none!important}
 body{margin:0;background:#F2F2ED;color:#1C1C1C;font:17px/1.4 -apple-system,system-ui,sans-serif}
 main{max-width:32rem;margin:auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 32px)}
-header{display:flex;gap:10px;align-items:center}header img{width:36px;height:36px}h1{margin:0;font-size:24px}#settingsOpen{margin-left:auto;width:44px;padding:8px;font-size:22px;line-height:1}#settingsDialog{max-height:88dvh;overflow:auto;padding:20px}#settingsDialog h2{margin:0 0 14px}#settingsDialog h3{margin:18px 0 6px}#settingsDialog p{margin:6px 0 12px}#settingsDialog .settingsSection{padding:12px 0;border-top:1px solid #e3e3df}#settingsClose{float:right}#settingsStatus{margin-top:8px}
+header{position:sticky;top:env(safe-area-inset-top);z-index:20;display:flex;gap:10px;align-items:center;background:#F2F2ED;padding:8px 0}header img{width:36px;height:36px}h1{margin:0;font-size:24px}#settingsOpen{margin-left:auto;width:44px;padding:8px;font-size:22px;line-height:1}#settingsDialog{max-height:88dvh;overflow:auto;padding:20px}#settingsDialog h2{margin:0 0 14px}#settingsDialog h3{margin:18px 0 6px}#settingsDialog p{margin:6px 0 12px}#settingsDialog .settingsSection{padding:12px 0;border-top:1px solid #e3e3df}#settingsClose{float:right}#settingsStatus{margin-top:8px}
 h2{margin:4px 0 8px;font-size:20px}h3{margin:24px 0 8px}small{display:block;color:#666}
 section,.item,dialog{background:#fff;border-radius:16px}
 #help{margin-left:auto;font-size:15px}#tourBody li{list-style:disc;margin:0 0 8px 20px}
