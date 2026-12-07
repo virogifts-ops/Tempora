@@ -222,8 +222,10 @@ $('form').onsubmit = e => {
     flexible: type !== 'fixed', priority: type === 'fixed' ? 'must' : type,
     done: $('done').checked, didNotFit: !!(same && old.didNotFit), alert: $('alert').checked };
   if (!same) delete state.quiet[item.id];
+  const isNew = !old;
   state.items = state.items.filter(i => i.id !== item.id).concat(item);
   $('editor').close(); commit();
+  if (isNew && item.flexible && item.alert) window.dispatchEvent(new Event('tempora-notifications-needed'));
 };
 $('cancel').onclick = () => $('editor').close();
 $('remove').onclick = () => { state.items = state.items.filter(i => i.id !== editing); $('editor').close(); commit(); };
@@ -288,7 +290,7 @@ function showStep(n) {
   $('tourSkip').hidden = last;
 }
 function openTour() { showStep(0); $('tour').showModal(); $('tourTitle').focus(); }
-$('help').onclick = openTour;
+$('help').onclick = () => { $('settingsDialog').close(); openTour(); };
 $('tourNext').onclick = () => step < TOUR.length - 1 ? showStep(step + 1) : $('tour').close();
 $('tourBack').onclick = () => showStep(step - 1);
 $('tourSkip').onclick = () => $('tour').close();
