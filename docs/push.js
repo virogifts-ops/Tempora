@@ -45,7 +45,7 @@
     try { state = JSON.parse(localStorage.getItem(STATE_KEY)); } catch {}
     const now = Date.now();
     const events = (state?.items || [])
-      .filter(item => item.flexible && !item.done && !item.didNotFit && item.alert !== false && Number.isFinite(item.end) && item.end > now)
+      .filter(item => item.flexible && !item.done && !item.didNotFit && item.alert !== false && Number.isFinite(item.end) && item.end > now - 15 * 60 * 1000)
       .map(item => ({ id: String(item.id), title: String(item.title || "Event").slice(0, 100), dueAt: item.end }));
     return events;
   };
