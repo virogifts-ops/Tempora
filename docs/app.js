@@ -193,10 +193,48 @@ function renderList() {
     `Did not fit ${blocks.filter(b => !b.done && b.didNotFit).length}. Re-plans accepted ${count('replanAccepted')}, dismissed ${count('replanDismissed')}.`;
 }
 
+function renderDayView(now) {
+  const track = $('dayViewTrack');
+  if (!track) return;
+  track.replaceChildren();
+  $('dayViewDate').textContent = new Date().toLocaleDateString([], {weekday:'short', day:'numeric', month:'short'});
+  const start = new Date(); start.setHours(6,0,0,0);
+  const end = new Date(start); end.setHours(22,0,0,0);
+  const span = end - start;
+  const blocks = [];
+  for (const item of state.items) {
+    const s = Math.max(start.getTime(), item.start), e = Math.min(end.getTime(), item.end);
+    if (e > s) blocks.push({s,e,title:item.title,kind:item.flexible?'flexible':'fixed',done:item.done,lane:0});
+  }
+  try {
+    const plans = JSON.parse(localStorage.getItem('tempora.taskPlans.v1')) || [];
+    for (const plan of plans) for (const interval of (plan.intervals || [])) {
+      const s = Math.max(start.getTime(), interval.start), e = Math.min(end.getTime(), interval.end);
+      if (e > s) blocks.push({s,e,title:plan.title,kind:interval.kind==='break'?'break':'focus',done:interval.status==='done',lane:1});
+    }
+  } catch (e) {}
+  const make = (tag, cls, txt) => { const n=document.createElement(tag); n.className=cls; if(txt)n.textContent=txt; return n; };
+  blocks.sort((a,b)=>a.s-b.s);
+  for (const b of blocks) {
+    const node=make('div','day-view-block '+b.kind+(b.done?' done':''),b.title);
+    node.style.left=((b.s-start.getTime())/span*100)+'%';
+    node.style.width=Math.max(1,(b.e-b.s)/span*100)+'%';
+    node.style.top=(b.lane*26+3)+'px';
+    node.title=b.title+' · '+new Date(b.s).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'–'+new Date(b.e).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    track.append(node);
+  }
+  const current=now;
+  if(current>=start.getTime()&&current<=end.getTime()){
+    const line=make('i','day-view-now');
+    line.style.left=((current-start.getTime())/span*100)+'%';
+    track.append(line);
+  }
+  $('dayView').hidden = blocks.length===0;
+}
 function render() {
   newDay();
   const now = Date.now();
-  renderNow(now); renderCard(now); renderList();
+  renderNow(now); renderCard(now); renderList(); renderDayView(now);
   $('hardstop').value = state.hardStop;
   $('sampleBar').hidden = !state.backup;
   $('sample').textContent = state.backup ? 'Restart sample' : 'Try sample day';
