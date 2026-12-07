@@ -3,9 +3,10 @@
   const TASK_KEY = "tempora.v1";
   const PLAN_KEY = "tempora.taskPlans.v1";
   const read = key => { try { return JSON.parse(localStorage.getItem(key)) || (key === TASK_KEY ? {} : []); } catch { return key === TASK_KEY ? {} : []; } };
-  const reservations = ({excludeTaskId, excludePlanId} = {}) => {
+  const reservations = ({excludeTaskId, excludeTaskIds = [], excludePlanId} = {}) => {
+    const excluded = new Set([excludeTaskId, ...excludeTaskIds].filter(Boolean));
     const state = read(TASK_KEY), items = Array.isArray(state.items) ? state.items : [];
-    const out = items.filter(x => x.id !== excludeTaskId && !x.done && !x.didNotFit && Number.isFinite(x.start) && Number.isFinite(x.end) && x.end > Date.now())
+    const out = items.filter(x => !excluded.has(x.id) && !x.done && !x.didNotFit && Number.isFinite(x.start) && Number.isFinite(x.end) && x.end > Date.now())
       .map(x => ({id:x.id,title:x.title,start:x.start,end:x.end,kind:x.flexible ? "task" : "fixed task"}));
     for (const plan of read(PLAN_KEY)) {
       if (plan.id === excludePlanId) continue;
