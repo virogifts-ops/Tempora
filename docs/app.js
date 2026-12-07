@@ -49,6 +49,18 @@ function markDone(id) { const b = find(id); if (b) b.done = true; commit(); }
 
 function apply(proposal) {
   const now = Date.now();
+  const guard = window.TemporaScheduleGuard;
+  if (guard) {
+    const movingIds = proposal.map(p=>p.id);
+    const proposed = proposal.filter(p=>!p.didNotFit).map(p=>{
+      const item=find(p.id); return item?{id:p.id,title:item.title,start:p.start,end:p.end,kind:item.flexible?'task':'fixed task'}:null;
+    }).filter(Boolean);
+    const conflicts = guard.conflicts(proposed,{excludeTaskIds:movingIds});
+    if (conflicts.length) {
+      alert('Tempora cannot apply this re-plan because it overlaps a Focus Session or planned break. Adjust the Focus Session or task times first.\\n\\n'+guard.describe(conflicts));
+      return;
+    }
+  }
   const anchor = expired(state.items, now);
   for (const p of proposal) {
     const b = find(p.id);
@@ -221,11 +233,10 @@ function renderDayView(now) {
   } catch (e) {}
   const make = (tag, cls, txt) => { const n=document.createElement(tag); n.className=cls; if(txt)n.textContent=txt; return n; };
   blocks.sort((a,b)=>a.s-b.s);
-  const occupied = [];
+  for (let i=0;i<blocks.length;i++) for(let j=i+1;j<blocks.length && blocks[j].s<blocks[i].e;j++) {
+    if(blocks[i].s<blocks[j].e && blocks[i].e>blocks[j].s) { blocks[i].conflict=true; blocks[j].conflict=true; }
+  }
   for (const b of blocks) {
-    const prior = occupied.filter(x=>b.s<x.e && b.e>x.s);
-    if(prior.length) b.conflict=true;
-    occupied.push(b);
     const node=make('div','day-view-block '+b.kind+(b.done?' done':'')+(b.conflict?' conflict':''),b.title);
     node.style.left=((b.s-start.getTime())/span*100)+'%';
     node.style.width=Math.max(1,(b.e-b.s)/span*100)+'%';
@@ -288,12 +299,16 @@ $('form').onsubmit = e => {
   const conflicts = guard ? guard.conflicts(proposed,{excludeTaskId:item.id}) : [];
   if (conflicts.length) {
     const details = guard.describe(conflicts);
-    const next = guard.nearestStart(proposed,{excludeTaskId:item.id});
-    const choice = confirm('Scheduling conflict: this task overlaps another commitment.\\n\\n'+details+'\\n\\nPress OK to move it to the nearest available time ('+(next ? hhmm(next) : 'no free slot found')+'). Press Cancel to choose whether to keep the overlap.');
-    if (choice) {
-      if (!next) { alert('Tempora could not find a free slot automatically. Please change the time.'); return; }
-      const duration=item.end-item.start; item.start=next; item.end=next+duration; $('start').value=hhmm(item.start);
-    } else if (!confirm('Save anyway and deliberately keep this overlap? You will see the conflict on your day timeline.')) return;
+    if (!item.flexible) {
+      if (!confirm('Fixed appointment conflict:\\n\\n'+details+'\\n\\nTempora will not move a fixed appointment. Save this overlap anyway?')) return;
+    } else {
+      const next = guard.nearestStart(proposed,{excludeTaskId:item.id});
+      const choice = confirm('Scheduling conflict:\\n\\n'+details+'\\n\\nPress OK to move this task to the nearest available time ('+(next ? hhmm(next) : 'no free slot found')+'). Press Cancel to choose whether to keep the overlap.');
+      if (choice) {
+        if (!next) { alert('Tempora could not find a free slot automatically. Please change the time.'); return; }
+        const duration=item.end-item.start; item.start=next; item.end=next+duration; $('start').value=hhmm(item.start);
+      } else if (!confirm('Save anyway and deliberately keep this overlap? You will see the conflict on your day timeline.')) return;
+    }
   }
   state.items = state.items.filter(i => i.id !== item.id).concat(item);
   $('editor').close(); commit();
