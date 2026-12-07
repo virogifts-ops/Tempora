@@ -191,6 +191,19 @@ addEventListener('error', e => { const c = document.getElementById('crash'); c.h
     const events = (state?.items || [])
       .filter(item => !item.done && !item.didNotFit && item.alert !== false && Number.isFinite(item.end) && item.end > now - 15 * 60 * 1000)
       .map(item => ({ id: String(item.id), title: String(item.title || "Task").slice(0, 100), dueAt: item.end }));
+    // Task-session intervals use the same push scheduler as the day planner.
+    let plans = [];
+    try { plans = JSON.parse(localStorage.getItem("tempora.taskPlans.v1")) || []; } catch {}
+    for (const plan of plans) {
+      for (const interval of (plan.intervals || [])) {
+        if (interval.status !== "pending" || !Number.isFinite(interval.end) || interval.end <= now - 15 * 60 * 1000) continue;
+        events.push({
+          id: String(plan.id) + "-" + String(interval.id),
+          title: String(plan.title || "Task") + (interval.kind === "break" ? " · Break finished" : " · Focus session finished"),
+          dueAt: interval.end
+        });
+      }
+    }
     return events;
   };
   const sync = async () => {
