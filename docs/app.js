@@ -211,10 +211,16 @@ function renderDayView(now) {
   track.replaceChildren();
   const prefs = (() => { try { return JSON.parse(localStorage.getItem('tempora.dayView.v1')) || {}; } catch { return {}; } })();
   const startText = prefs.start || '05:00', endText = prefs.end || '00:00';
-  $('dayViewDate').textContent = new Date().toLocaleDateString([], {weekday:'short', day:'numeric', month:'short'});
-  const start = new Date(); start.setHours(...startText.split(':').map(Number),0,0);
-  const end = new Date(start); end.setDate(end.getDate() + (endText <= startText ? 1 : 0)); end.setHours(...endText.split(':').map(Number),0,0);
-  const span = end - start;
+  const today = new Date(now);
+  $('dayViewDate').textContent = today.toLocaleDateString([], {weekday:'short', day:'numeric', month:'short'});
+  // The configured start is the earliest point in the day view. As time passes,
+  // slide the visible window forward while retaining at most one hour of history.
+  const dayStart = new Date(today); dayStart.setHours(...startText.split(':').map(Number),0,0);
+  const end = new Date(today); end.setHours(...endText.split(':').map(Number),0,0);
+  if (end <= dayStart || end <= now) end.setDate(end.getDate()+1);
+  const trailingHour = new Date(now - 60*60*1000);
+  const start = trailingHour > dayStart ? trailingHour : dayStart;
+  const span = Math.max(1,end - start);
   const startInput=$('dayViewStart'), endInput=$('dayViewEnd');
   if(startInput && document.activeElement!==startInput) startInput.value=startText;
   if(endInput && document.activeElement!==endInput) endInput.value=endText;
