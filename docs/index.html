@@ -45,6 +45,8 @@ label{display:block;margin:8px 0}input:not([type=checkbox]),select{width:100%;pa
 input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;height:48px;line-height:30px;text-align:center;color:#1C1C1C}
 input[type=time]::-webkit-date-and-time-value{text-align:center;margin:0}
 fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
+
+#taskScheduler{margin-top:18px;padding:16px}#taskScheduler>p{color:#666;margin:4px 0 12px}.task-plan{border:1px solid #e3e3df;border-radius:14px;padding:12px;margin:10px 0}.task-plan-heading{display:flex;justify-content:space-between;gap:8px;align-items:center}.task-plan-heading strong{overflow-wrap:anywhere}.task-plan-status{font-size:12px;color:#4F7355;white-space:nowrap}.task-plan small{margin:5px 0 10px}.task-plan-progress{height:7px;background:#e5e5df;border-radius:8px;overflow:hidden}.task-plan-progress i{display:block;height:100%;background:#4F7355}.task-plan-detail{margin:8px 0;font-size:14px}.task-segments{display:flex;gap:3px;height:7px;margin:10px 0}.task-segment{flex:1;border-radius:5px;background:#4F7355;min-width:2px}.task-segment.break{background:#d9d9d2}.task-segment.done{opacity:.45}.task-plan-controls{display:flex;gap:7px;flex-wrap:wrap}.task-plan-controls button{font-size:14px;padding:6px 10px;min-height:38px}.task-interval-edit{display:grid;grid-template-columns:minmax(0,1fr) 76px auto auto;gap:7px;align-items:center;margin:8px 0}.task-interval-edit select,.task-interval-edit input{min-width:0;padding:6px}.task-interval-edit button{padding:5px 8px;font-size:13px;min-height:40px}#taskEditor{max-height:90dvh;overflow:auto;padding:20px}#taskEditor h2{margin:0 0 12px}#taskCustomRows{border-top:1px solid #ddd;margin-top:12px;padding-top:8px}#taskTotalPreview{font-size:13px;color:#666}#taskEditor .row{margin-top:12px}
 </style>
 </head>
 <body>
@@ -60,7 +62,31 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <ul id="list"></ul>
 <div class="row"><button id="add" class="primary">Add task</button><button id="sample">Try sample day</button></div>
 <label>Hard stop <input id="hardstop" type="time"></label>
-<h3>Summary</h3>
+
+<section id="taskScheduler" aria-labelledby="taskSchedulerTitle">
+<h2 id="taskSchedulerTitle">Task sessions</h2>
+<p>Break a task into focused intervals with planned breaks. Tempora keeps your schedule and progress together.</p>
+<div id="taskPlanList"></div>
+<p id="taskEmpty">No scheduled tasks yet. Create one to get started.</p>
+<button type="button" id="taskAdd" class="primary">Create task schedule</button>
+</section>
+<dialog id="taskEditor"><form id="taskForm">
+<h2>Task schedule</h2>
+<label>Task name <input id="taskName" maxlength="100" required placeholder="e.g. Read a chapter"></label>
+<label>Start date and time <input id="taskStartAt" type="datetime-local" required></label>
+<label>Scheduling style <select id="taskMode"><option value="smart">Smart suggestion</option><option value="manual">Manual intervals</option></select></label>
+<div id="taskSmartOptions">
+<label>Total focus time (minutes) <input id="taskTotalMinutes" type="number" min="1" max="720" value="60"></label>
+<label>Focus interval (minutes) <input id="taskFocusMinutes" type="number" min="1" max="240" value="25"></label>
+<label>Short break (minutes) <input id="taskBreakMinutes" type="number" min="1" max="120" value="5"></label>
+<label>Long break after every <input id="taskLongEvery" type="number" min="1" max="12" value="4"> focus intervals</label>
+<label>Long break (minutes) <input id="taskLongBreak" type="number" min="1" max="120" value="15"></label>
+</div>
+<div id="taskCustomRows" hidden><h3>Custom intervals</h3><div id="taskIntervals"></div><div class="row"><button type="button" id="taskAddInterval">Add focus</button><button type="button" id="taskAddBreak">Add break</button></div></div>
+<p id="taskTotalPreview"></p>
+<div class="row"><button type="submit" class="primary">Save schedule</button><button type="button" id="taskCancel">Cancel</button></div>
+</form></dialog>
+\n<h3>Summary</h3>
 <p id="summary"></p>
 <small>Swipe a task left to delete it. Tasks stay on this device and clear each new day. No calendar sync yet. The sound alert only works with Tempora open on screen; enable iPhone notifications to be alerted when Tempora is closed. To install on iPhone: Safari → Share → Add to Home Screen.</small>
 </main>
@@ -113,7 +139,7 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 addEventListener('error', e => { const c = document.getElementById('crash'); c.hidden = false; c.textContent = 'Tempora hit a problem: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + '). Close and reopen the app. If it persists, send a screenshot of this.'; });
 </script>
 <script src="engine.js?v=9"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=13"></script>\n<script src="task-scheduler.js?v=1"></script>
 <script>
 (() => {
   "use strict";
