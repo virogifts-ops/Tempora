@@ -1,7 +1,7 @@
 
 const enc = new TextEncoder();
 const decode64 = value => Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4)), c=>c.charCodeAt(0));
-const encode64 = bytes => { let raw=""; for(let i=0;i<bytes.length;i+=0x8000) raw+=String.fromCharCode(...bytes.subarray(i,i+0x8000)); return btoa(raw).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,""); };
+const encode64 = bytes => { let raw=""; for(let i=0;i<bytes.length;i+=0x8000) raw+=String.fromCharCode(...bytes.subarray(i,i+0x8000)); return btoa(raw).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,""); };
 const concatBytes = (...parts) => { const out=new Uint8Array(parts.reduce((n,p)=>n+p.length,0)); let offset=0; for(const part of parts){out.set(part,offset);offset+=part.length;} return out; };
 const hkdfInfo = (label,...context) => concatBytes(enc.encode(label),new Uint8Array([0]),...context);
 async function deriveHkdf(input,salt,info,length) {
@@ -38,7 +38,7 @@ async function createVapidJwt(endpoint,env) {
 }
 async function sendPushNotification(subscription,payload,env) {
   const endpoint=new URL(subscription.endpoint);
-  if(endpoint.protocol!=="https:" || !/(^|\\.)push\\.apple\\.com$|(^|\\.)fcm\\.googleapis\\.com$|(^|\\.)push\\.services\\.mozilla\\.com$|(^|\\.)notify\\.windows\\.com$/.test(endpoint.hostname)) throw new Error("Unsupported push endpoint");
+  if(endpoint.protocol!=="https:" || !/(^|\.)push\.apple\.com$|(^|\.)fcm\.googleapis\.com$|(^|\.)push\.services\.mozilla\.org$|(^|\.)notify\.windows\.com$/.test(endpoint.hostname)) throw new Error("Unsupported push endpoint");
   const jwt=await createVapidJwt(subscription.endpoint,env);
   const encrypted=await encryptWebPush(enc.encode(JSON.stringify(payload)),subscription);
   const result=await fetch(subscription.endpoint,{method:"POST",headers:{Authorization:"vapid t="+jwt+", k="+env.VAPID_PUBLIC_KEY,"Content-Encoding":"aes128gcm","Content-Type":"application/octet-stream",TTL:"3600",Urgency:"high"},body:encrypted,signal:AbortSignal.timeout(15000)});
