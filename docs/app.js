@@ -186,10 +186,33 @@ function makeSwipeable(row, id) {
   row.addEventListener('click', e => { if (mode === 'swiped') { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 
-const TASK_COLOURS = ['#78947B','#A6B58C','#B58B68','#C5A77C','#8FA69A','#A88D78','#9DAD83','#B6A18A'];
+const TASK_COLOURS = [
+  {family:'green',value:'#78947B'},
+  {family:'clay',value:'#B58B68'},
+  {family:'sand',value:'#C5A77C'},
+  {family:'earth',value:'#A88D78'},
+  {family:'stone',value:'#929681'}
+];
+function taskColourMap() {
+  const entries = new Map();
+  for (const item of state.items || []) entries.set(item.id,{id:item.id,start:item.start});
+  try {
+    const plans=JSON.parse(localStorage.getItem('tempora.taskPlans.v1'))||[];
+    for(const plan of plans) entries.set(plan.id,{id:plan.id,start:plan.startAt});
+  } catch {}
+  const ordered=[...entries.values()].sort((a,b)=>a.start-b.start||String(a.id).localeCompare(String(b.id)));
+  const result=new Map();
+  let previousFamily='';
+  for(const entry of ordered) {
+    const choices=TASK_COLOURS.filter(c=>c.family!==previousFamily);
+    let hash=0;for(const ch of String(entry.id||''))hash=(hash*31+ch.charCodeAt(0))|0;
+    const chosen=choices[Math.abs(hash)%choices.length];
+    result.set(entry.id,chosen.value);previousFamily=chosen.family;
+  }
+  return result;
+}
 function taskColour(id) {
-  let hash=0; for(const ch of String(id||'')) hash=(hash*31+ch.charCodeAt(0))|0;
-  return TASK_COLOURS[Math.abs(hash)%TASK_COLOURS.length];
+  return taskColourMap().get(id) || '#78947B';
 }
 function renderList() {
   const list = $('list'); list.replaceChildren();
@@ -261,6 +284,7 @@ function renderDayView(now) {
   }
   $('dayView').hidden = false;
 }
+window.TemporaTaskColour = taskColour;
 function render() {
   newDay();
   const now = Date.now();
