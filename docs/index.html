@@ -163,7 +163,7 @@ addEventListener('error', e => { const c = document.getElementById('crash'); c.h
     try { state = JSON.parse(localStorage.getItem(STATE_KEY)); } catch {}
     const now = Date.now();
     const events = (state?.items || [])
-      .filter(item => item.flexible && !item.done && !item.didNotFit && item.alert !== false && Number.isFinite(item.end) && item.end > now - 15 * 60 * 1000)
+      .filter(item => !item.done && !item.didNotFit && item.alert !== false && Number.isFinite(item.end) && item.end > now - 15 * 60 * 1000)
       .map(item => ({ id: String(item.id), title: String(item.title || "Task").slice(0, 100), dueAt: item.end }));
     return events;
   };
@@ -259,6 +259,9 @@ addEventListener('error', e => { const c = document.getElementById('crash'); c.h
   };
   window.addEventListener("tempora-state-saved", safeSync);
   window.addEventListener("focus", safeSync);
+  window.addEventListener("pageshow", safeSync);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) safeSync(); });
+  safeSync();
   setInterval(safeSync, 60000);
   const openEvent = new URL(location.href).searchParams.get("event");
   if (openEvent) {
