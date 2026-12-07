@@ -66,9 +66,7 @@
       const head=document.createElement("div");head.className="task-plan-heading";
       const titleWrap=document.createElement("span");titleWrap.className="task-plan-title-wrap";
       const swatch=document.createElement("i");swatch.className="task-plan-colour-swatch";
-      const palette=["#78947B","#A6B58C","#B58B68","#C5A77C","#8FA69A","#A88D78","#9DAD83","#B6A18A"];
-      let colourHash=0;for(const ch of String(plan.id||""))colourHash=(colourHash*31+ch.charCodeAt(0))|0;
-      const colour=palette[Math.abs(colourHash)%palette.length];swatch.style.backgroundColor=colour;
+      swatch.style.backgroundColor="#365844";
       const title=document.createElement("strong");title.textContent=plan.title;titleWrap.append(swatch,title);
       const state=document.createElement("span");state.className="task-plan-status";state.textContent=complete>=total?"Completed":active?(active.kind==="work"?"Focus session":"Break"):"Scheduled";head.append(titleWrap,state);
       const meta=document.createElement("small");meta.textContent=day(plan.startAt)+" · "+fmt(plan.startAt)+" · "+mins(total/60000)+" focus";
