@@ -61,17 +61,17 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <p id="empty">Nothing here yet. Tap <b>Add task</b> to put in something you plan to do today, or <b>Try sample day</b> to practise.</p>
 <ul id="list"></ul>
 <div class="row"><button id="add" class="primary">Add task</button><button id="sample">Try sample day</button></div>
-<label>Hard stop <input id="hardstop" type="time"></label>
 
 <section id="taskScheduler" aria-labelledby="taskSchedulerTitle">
-<h2 id="taskSchedulerTitle">Task sessions</h2>
-<p>Break a task into focused intervals with planned breaks. Tempora keeps your schedule and progress together.</p>
+<h2 id="taskSchedulerTitle">Focus Sessions</h2>
+<p>Plan focused work intervals with scheduled breaks. Tempora tracks your sessions and reminds you when it is time to switch.</p>
 <div id="taskPlanList"></div>
 <p id="taskEmpty">No scheduled tasks yet. Create one to get started.</p>
-<button type="button" id="taskAdd" class="primary">Create task schedule</button>
+<button type="button" id="taskAdd" class="primary">Create focus plan</button>
 </section>
+<label>Hard stop <input id="hardstop" type="time"></label>
 <dialog id="taskEditor"><form id="taskForm">
-<h2>Task schedule</h2>
+<h2>Focus session plan</h2>
 <label>Task name <input id="taskName" maxlength="100" required placeholder="e.g. Read a chapter"></label>
 <label>Start date and time <input id="taskStartAt" type="datetime-local" required></label>
 <label>Scheduling style <select id="taskMode"><option value="smart">Smart suggestion</option><option value="manual">Manual intervals</option></select></label>
@@ -86,7 +86,8 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <p id="taskTotalPreview"></p>
 <div class="row"><button type="submit" class="primary">Save schedule</button><button type="button" id="taskCancel">Cancel</button></div>
 </form></dialog>
-\n<h3>Summary</h3>
+
+<h3>Summary</h3>
 <p id="summary"></p>
 <small>Swipe a task left to delete it. Tasks stay on this device and clear each new day. No calendar sync yet. The sound alert only works with Tempora open on screen; enable iPhone notifications to be alerted when Tempora is closed. To install on iPhone: Safari → Share → Add to Home Screen.</small>
 </main>
@@ -139,7 +140,8 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 addEventListener('error', e => { const c = document.getElementById('crash'); c.hidden = false; c.textContent = 'Tempora hit a problem: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + '). Close and reopen the app. If it persists, send a screenshot of this.'; });
 </script>
 <script src="engine.js?v=9"></script>
-<script src="app.js?v=13"></script>\n<script src="task-scheduler.js?v=2"></script>
+<script src="app.js?v=13"></script>
+<script src="task-scheduler.js?v=3"></script>
 <script>
 (() => {
   "use strict";
