@@ -1,6 +1,6 @@
 // Network first, so updates arrive; cache keeps the app opening offline.
-const CACHE = 'tempora-v10';
-const FILES = ['./', 'index.html', 'engine.js?v=9', 'app.js?v=10', 'favicon.svg', 'site.webmanifest', 'apple-touch-icon.png'];
+const CACHE = 'tempora-v11';
+const FILES = ['./', 'index.html', 'engine.js?v=9', 'app.js?v=11', 'favicon.svg', 'site.webmanifest', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
@@ -10,4 +10,30 @@ self.addEventListener('fetch', e => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
     return res;
   }).catch(() => caches.match(e.request)));
+});
+
+self.addEventListener('push', event => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch {}
+  event.waitUntil(self.registration.showNotification(payload.title || 'Tempora', {
+    body: payload.body || "Your event has ended.",
+    icon: './apple-touch-icon.png',
+    badge: './apple-touch-icon.png',
+    tag: payload.tag || 'tempora-alert',
+    renotify: true,
+    data: { url: payload.url || './' }
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || './', self.registration.scope).href;
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async clients => {
+    for (const client of clients) {
+      if ('focus' in client) {
+        await client.navigate(target);
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(target);
+  }));
 });
