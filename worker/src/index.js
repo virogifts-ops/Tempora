@@ -13,7 +13,7 @@ async function encryptWebPush(payload,subscription) {
   if(clientRaw.length!==65 || clientRaw[0]!==4 || auth.length<16) throw new Error("Invalid subscription keys");
   if(payload.length>3993) throw new Error("Push payload exceeds 3993 bytes");
   const clientKey=await crypto.subtle.importKey("raw",clientRaw,{name:"ECDH",namedCurve:"P-256"},false,[]);
-  const serverPair=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},false,["deriveBits"]);
+  const serverPair=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},true,["deriveBits"]);
   const serverRaw=new Uint8Array(await crypto.subtle.exportKey("raw",serverPair.publicKey));
   const shared=new Uint8Array(await crypto.subtle.deriveBits({name:"ECDH",public:clientKey},serverPair.privateKey,256));
   const ikm=await deriveHkdf(shared,auth,hkdfInfo("WebPush: info",clientRaw,serverRaw),256);
