@@ -196,6 +196,25 @@ header{z-index:500;height:var(--banner-height);min-height:var(--banner-height);b
 #tasksSection #empty,#tasksSection #list{margin-left:12px;margin-right:12px}
 #now,#card,#taskScheduler{box-shadow:0 8px 20px rgba(38,61,48,.07)}
 #dayView{border-color:rgba(54,88,68,.14)}
+
+/* Give the top glass banner comfortable inset around the logo and settings control. */
+header{
+  box-sizing:border-box;
+  padding:8px 16px;
+  gap:12px;
+}
+header img{
+  flex:0 0 36px;
+}
+#settingsOpen{
+  box-sizing:border-box;
+  width:44px;
+  min-width:44px;
+  height:44px;
+  min-height:44px;
+  flex:0 0 44px;
+  padding:8px;
+}
 </style>
 </head>
 <body>
