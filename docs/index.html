@@ -182,20 +182,72 @@ h2,h3,.section-heading h2,.section-heading h3{color:var(--forest-ink)}
 }
 
 
-/* Timeline remains pinned while content scrolls completely beneath it.
-   The containing stage ends after Tasks (the penultimate content section),
-   so the timeline releases only once that section has passed underneath. */
-:root{--banner-height:56px;--timeline-gap:8px;--timeline-top:calc(env(safe-area-inset-top) + var(--banner-height) + var(--timeline-gap))}
-header{z-index:500;height:var(--banner-height);min-height:var(--banner-height);box-sizing:border-box;padding:0}
+/* Sequential tuck-under: the timeline is the fixed entry boundary.
+   Each preceding section sits above the next one, so later sections slide
+   underneath it rather than overlapping on top. */
+:root{
+  --banner-height:56px;
+  --timeline-gap:8px;
+  --timeline-top:calc(env(safe-area-inset-top) + var(--banner-height) + var(--timeline-gap));
+}
+header{
+  z-index:500;
+  height:var(--banner-height);
+  min-height:var(--banner-height);
+  box-sizing:border-box;
+  padding:0;
+}
 #timelineStage{position:relative;isolation:isolate}
-#dayView{position:sticky;top:var(--timeline-top);z-index:490;margin:0 0 10px;background:#F2F2ED;box-shadow:0 7px 18px rgba(38,61,48,.10);scroll-margin-top:var(--timeline-top)}
-/* All content sections move naturally underneath the pinned timeline. */
-#sampleBar,#now,#card,#tasksSection,#taskScheduler{position:relative;top:auto;z-index:auto;isolation:auto;scroll-margin-top:var(--timeline-top)}
-#tasksSection{margin-top:14px;padding:0 0 4px;background:rgba(247,247,242,.99);border-radius:16px;box-shadow:0 9px 22px rgba(38,61,48,.09);overflow:clip}
-#tasksSection .today-heading{margin:0 0 6px;padding:10px 12px 4px;background:linear-gradient(120deg,rgba(247,249,243,.99),rgba(235,241,231,.99));border-radius:16px 16px 0 0}
+#dayView{
+  position:sticky;
+  top:var(--timeline-top);
+  z-index:490;
+  margin:0 0 10px;
+  background:rgba(242,242,237,.98);
+  border-color:rgba(54,88,68,.16);
+  box-shadow:0 7px 18px rgba(38,61,48,.10);
+  scroll-margin-top:var(--timeline-top);
+}
+/* Content keeps its natural scroll position. The small edge overlap is
+   intentional: the earlier section is the opaque upper layer. */
+#sampleBar,#now,#card,#tasksSection{
+  position:relative;
+  isolation:isolate;
+  scroll-margin-top:var(--timeline-top);
+  margin-bottom:0;
+}
+#sampleBar{z-index:40}
+#now{z-index:39;margin-top:0}
+#card{z-index:38;margin-top:-10px}
+#tasksSection{
+  z-index:37;
+  margin-top:-10px;
+  padding:0 0 4px;
+  background:rgba(247,247,242,.99);
+  border:1px solid rgba(54,88,68,.12);
+  border-radius:16px;
+  box-shadow:0 9px 22px rgba(38,61,48,.09);
+  overflow:clip;
+}
+#tasksSection .today-heading{
+  margin:0 0 6px;
+  padding:10px 12px 4px;
+  background:linear-gradient(120deg,rgba(247,249,243,.99),rgba(235,241,231,.99));
+  border-radius:16px 16px 0 0;
+}
 #tasksSection #empty,#tasksSection #list{margin-left:12px;margin-right:12px}
-#now,#card,#taskScheduler{box-shadow:0 8px 20px rgba(38,61,48,.07)}
-#dayView{border-color:rgba(54,88,68,.14)}
+#taskScheduler{
+  position:relative;
+  z-index:36;
+  margin-top:-10px;
+  scroll-margin-top:var(--timeline-top);
+  box-shadow:0 8px 20px rgba(38,61,48,.07);
+}
+/* Solid section surfaces prevent content beneath from showing through. */
+#now,#card,#tasksSection,#taskScheduler{isolation:isolate}
+#now{background:rgba(255,255,252,.98)}
+#card{background:#4F7355}
+#taskScheduler{background:rgba(239,244,236,.99)}
 </style>
 </head>
 <body>
