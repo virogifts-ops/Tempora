@@ -69,6 +69,16 @@
     if(changed) {
       try { localStorage.setItem(KEY,JSON.stringify(allPlans)); window.dispatchEvent(new Event("tempora-task-plans-saved")); } catch {}
     }
+    // Finished plans from before today disappear on a new day. Wait while the daily report still needs them.
+    let reportPending=false; try { reportPending=!!localStorage.getItem("tempora.dailyReport.v1"); } catch {}
+    if(!reportPending) {
+      const midnight=new Date().setHours(0,0,0,0);
+      const old=p=>(p.intervals||[]).length>0&&p.intervals.every(i=>i.status==="done"&&i.end<midnight);
+      if(allPlans.some(old)) {
+        const keep=allPlans.filter(p=>!old(p)); allPlans.length=0; allPlans.push(...keep);
+        try { localStorage.setItem(KEY,JSON.stringify(allPlans)); window.dispatchEvent(new Event("tempora-task-plans-saved")); } catch {}
+      }
+    }
     const plans=allPlans.filter(plan=>(plan.intervals||[]).some(interval=>interval.status!=="done")).sort((a,b)=>a.startAt-b.startAt);
     host.replaceChildren();
     $("taskEmpty").hidden=plans.length>0;
