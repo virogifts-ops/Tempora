@@ -108,6 +108,38 @@ button:not(:disabled):active{transform:translateY(1px)}
 @media(prefers-reduced-motion:reduce){button{transition:none}button:not(:disabled):active{transform:none}}
 @media(prefers-reduced-transparency:reduce){header,#dayView,#now,#taskScheduler,.task-plan,.item,#settingsOpen,dialog{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:#F2F2ED}}
 
+
+/* Selective forest-green accents: visual-only, preserving Tempora's airy palette. */
+:root{
+  --forest-ink:#294333;
+  --forest-mid:#365844;
+  --forest-wash:rgba(54,88,68,.075);
+}
+header h1{color:var(--forest-ink);letter-spacing:-.035em}
+h2,h3,.section-heading h2,.section-heading h3{color:var(--forest-ink)}
+#now>small{color:var(--forest-mid);font-weight:750;letter-spacing:.12em}
+#now .now-heading h2{color:var(--forest-ink)}
+#liveCountdown{color:var(--forest-mid);font-weight:600;font-variant-numeric:tabular-nums}
+#dayViewDate{color:var(--forest-mid);font-weight:650}
+.day-view-head b{color:var(--forest-ink)}
+#taskScheduler>p{color:#647267}
+.task-plan-status{color:var(--forest-mid);font-weight:650}
+.task-plan-progress i{background:var(--forest-mid)}
+.task-segment.work{background:var(--forest-mid)}
+.compact-add:focus-visible,.compact-done:focus-visible,button.primary:focus-visible{outline:2px solid var(--forest-mid);outline-offset:3px}
+#dayViewTrack .day-view-now{
+  position:absolute;top:0;bottom:0;width:2px;background:var(--forest-mid);
+  z-index:4;pointer-events:none;box-shadow:0 0 0 1px rgba(54,88,68,.08);
+}
+#dayViewTrack .day-view-now:before{
+  content:"";position:absolute;top:0;left:50%;width:7px;height:7px;
+  border-radius:50%;background:var(--forest-mid);transform:translate(-50%,-1px);
+  box-shadow:0 0 0 3px rgba(54,88,68,.12);
+}
+@media(prefers-reduced-transparency:reduce){
+  #dayViewTrack .day-view-now:before{box-shadow:none}
+}
+
 </style>
 </head>
 <body>
