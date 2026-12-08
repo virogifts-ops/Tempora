@@ -26,8 +26,11 @@ ol{padding-left:20px}ol li{margin-bottom:8px}#phoneTopic{margin-top:6px;font-siz
 .now-heading,.section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
 .now-heading{margin:2px 0 8px}.now-heading h2,.section-heading h2{margin:0;min-width:0;overflow-wrap:anywhere}
 .compact-done,.compact-create{min-height:32px;padding:4px 12px;font-size:14px;line-height:1.2;white-space:nowrap;flex:0 0 auto}
-.compact-done{border:1px solid #4F7355;border-radius:999px;background:#4F7355;color:#F2F2ED;font-weight:600;min-height:32px;padding:4px 14px;box-shadow:none}
+.compact-done{border:1px solid #4F7355;border-radius:9px;background:#4F7355;color:#F2F2ED;font-weight:600;min-height:32px;padding:4px 14px;box-shadow:none}
 .compact-create{border:1px solid #4F7355;border-radius:9px;color:#4F7355;background:transparent;font-weight:600}
+.today-heading{margin:14px 0 6px}.today-heading h3{margin:0}
+.compact-add{min-height:34px;padding:5px 14px;font-size:14px;line-height:1.2;border-radius:9px;white-space:nowrap;flex:0 0 auto}
+#empty{margin:5px 0 10px}
 #now .bar{height:10px;border-radius:7px}#now>p{margin:6px 0 0;font-size:14px}
 #taskScheduler{padding:13px;margin-top:14px}#taskScheduler>p{margin:6px 0 10px;font-size:14px}
 .bar{height:18px;background:#ddddd6;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:#4F7355;transition:width 1s linear}
@@ -80,10 +83,9 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 
 
 <section id="card" aria-live="polite" hidden></section>
-<h3>Today</h3>
+<div class="section-heading today-heading"><h3>Today</h3><button id="add" class="primary compact-add">Add task</button></div>
 <p id="empty">Nothing here yet. Tap <b>Add task</b> to put in something you plan to do today, or <b>Try sample day</b> to practise.</p>
 <ul id="list"></ul>
-<div class="row"><button id="add" class="primary">Add task</button></div>
 
 <section id="taskScheduler" aria-labelledby="taskSchedulerTitle">
 <div class="section-heading"><h2 id="taskSchedulerTitle">Focus Sessions</h2><button type="button" id="taskAdd" class="compact-create">Create</button></div>
@@ -189,7 +191,7 @@ addEventListener('error', e => { const c = document.getElementById('crash'); c.h
 </script>
 <script src="engine.js?v=9"></script>
 <script src="schedule-guard.js?v=2"></script>
-<script src="app.js?v=30"></script>
+<script src="app.js?v=31"></script>
 <script src="task-scheduler.js?v=7"></script>
 <script>
 (() => {
