@@ -318,7 +318,7 @@ header{z-index:500;height:var(--banner-height);min-height:var(--banner-height);b
 // If the app script fails, say why on screen instead of leaving blank boxes.
 addEventListener('error', e => { const c = document.getElementById('crash'); c.hidden = false; c.textContent = 'Tempora hit a problem: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + '). Close and reopen the app. If it persists, send a screenshot of this.'; });
 </script>
-<script src="engine.js?v=9"></script>
+<script src="engine.js?v=10"></script>
 <script src="schedule-guard.js?v=2"></script>
 <script src="app.js?v=32"></script>
 <script src="task-scheduler.js?v=8"></script>

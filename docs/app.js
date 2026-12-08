@@ -1,4 +1,4 @@
-const { GRACE, open, byStart, replan, expired, alertable, buildIcs } = Engine;
+const { GRACE, open, byStart, replan, expired } = Engine;
 const KEY = 'tempora.v1';
 const rung = new Set();
 const ringKey = b => `${b.id}:${b.end}`;
@@ -15,7 +15,7 @@ const SAMPLE = [['Deep work', -55, -10, 'must'], ['Email catch-up', -10, 20, 'mu
 function exitSample() {
   if (state.backup) Object.assign(state, state.backup, { backup: null });
 }
-const fresh = () => ({ day: today(), items: [], hardStop: '19:00', quiet: {}, log: [], backup: null, exported: null });
+const fresh = () => ({ day: today(), items: [], hardStop: '19:00', quiet: {}, log: [], backup: null });
 let state = fresh();
 function load() {
   try {
@@ -116,7 +116,7 @@ function newDay() {
   if (state.day === today()) return false;
   if (state.backup) exitSample();
   createDailyReport();
-  state = { ...state, day: today(), items: [], quiet: {}, exported: null };
+  state = { ...state, day: today(), items: [], quiet: {} };
   return true;
 }
 function save() {
