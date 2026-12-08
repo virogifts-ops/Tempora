@@ -182,7 +182,9 @@ h2,h3,.section-heading h2,.section-heading h3{color:var(--forest-ink)}
 }
 
 
-/* Layered tuck-under scrolling: each major surface replaces the previous one at the header edge. */
+/* Corrected layered tuck-under stacking.
+   The fixed banner remains highest; the timeline stays visible directly beneath it.
+   Each later section has a lower stacking level so it slides behind the section above. */
 :root{--stack-top:calc(env(safe-area-inset-top) + 56px)}
 header{z-index:500}
 #dayView,#sampleBar,#now,#card,#tasksSection,#taskScheduler{
@@ -191,19 +193,19 @@ header{z-index:500}
   isolation:isolate;
   scroll-margin-top:var(--stack-top);
 }
-#dayView{z-index:110;margin-bottom:10px;box-shadow:0 7px 18px rgba(38,61,48,.09)}
-#sampleBar{z-index:120;box-shadow:0 8px 18px rgba(38,61,48,.08)}
-#now{z-index:130;box-shadow:0 8px 20px rgba(38,61,48,.09)}
-#card{z-index:140;box-shadow:0 8px 20px rgba(38,61,48,.09)}
-#tasksSection{z-index:150;margin-top:14px;padding:0 0 4px;background:rgba(247,247,242,.98);border-radius:16px;box-shadow:0 9px 22px rgba(38,61,48,.09);overflow:clip}
-#tasksSection .today-heading{margin:0 0 6px;padding:10px 12px 4px;background:linear-gradient(120deg,rgba(247,249,243,.99),rgba(235,241,231,.98));border-radius:16px 16px 0 0}
+/* The timeline is intentionally persistent: never allow page sections to cover it. */
+#dayView{z-index:490;margin-bottom:10px;box-shadow:0 7px 18px rgba(38,61,48,.10)}
+#sampleBar{z-index:480;box-shadow:0 8px 18px rgba(38,61,48,.08)}
+#now{z-index:470;box-shadow:0 8px 20px rgba(38,61,48,.09)}
+#card{z-index:460;box-shadow:0 8px 20px rgba(38,61,48,.09)}
+#tasksSection{z-index:450;margin-top:14px;padding:0 0 4px;background:rgba(247,247,242,.99);border-radius:16px;box-shadow:0 9px 22px rgba(38,61,48,.09);overflow:clip}
+#tasksSection .today-heading{margin:0 0 6px;padding:10px 12px 4px;background:linear-gradient(120deg,rgba(247,249,243,.99),rgba(235,241,231,.99));border-radius:16px 16px 0 0}
 #tasksSection #empty,#tasksSection #list{margin-left:12px;margin-right:12px}
-#taskScheduler{z-index:160;box-shadow:0 9px 22px rgba(38,61,48,.10)}
+#taskScheduler{z-index:440;box-shadow:0 9px 22px rgba(38,61,48,.10)}
 #dayView,#sampleBar,#now,#card,#tasksSection,#taskScheduler{border-color:rgba(54,88,68,.14)}
 @media(prefers-reduced-motion:no-preference){
  #dayView,#sampleBar,#now,#card,#tasksSection,#taskScheduler{transition:box-shadow .18s ease}
 }
-
 </style>
 </head>
 <body>
