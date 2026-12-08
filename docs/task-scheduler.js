@@ -55,8 +55,26 @@
   }
   function render() {
     const host=$("taskPlanList");if(!host)return;
-    const plans=read().sort((a,b)=>a.startAt-b.startAt),now=Date.now();host.replaceChildren();
+    const allPlans=read(),now=Date.now();
+    let changed=false;
+    // A scheduled interval is complete once its full end time has passed.
+    // Persist this on every render so it also catches up after the app was closed.
+    for(const plan of allPlans) for(const interval of (plan.intervals||[])) {
+      if(interval.status!=="done" && Number.isFinite(interval.end) && interval.end<=now) {
+        interval.status="done";
+        interval.completedAt=interval.end;
+        changed=true;
+      }
+    }
+    if(changed) {
+      try { localStorage.setItem(KEY,JSON.stringify(allPlans)); window.dispatchEvent(new Event("tempora-task-plans-saved")); } catch {}
+    }
+    const plans=allPlans.filter(plan=>(plan.intervals||[]).some(interval=>interval.status!=="done")).sort((a,b)=>a.startAt-b.startAt);
+    host.replaceChildren();
     $("taskEmpty").hidden=plans.length>0;
+    $("taskEmpty").textContent=allPlans.length && !plans.length
+      ? "All Focus Sessions completed. Great work!"
+      : "No focus plans yet.";
     plans.forEach(plan=>{
       const card=document.createElement("article");card.className="task-plan";
       const work=plan.intervals.filter(i=>i.kind==="work"),done=work.filter(i=>i.status==="done");
@@ -68,13 +86,13 @@
       const swatch=document.createElement("i");swatch.className="task-plan-colour-swatch";
       swatch.style.backgroundColor="#365844";
       const title=document.createElement("strong");title.textContent=plan.title;titleWrap.append(swatch,title);
-      const state=document.createElement("span");state.className="task-plan-status";state.textContent=complete>=total?"Completed":active?(active.kind==="work"?"Focus session":"Break"):"Scheduled";head.append(titleWrap,state);
+      const state=document.createElement("span");state.className="task-plan-status";state.textContent=active?(active.kind==="work"?"Focus session":"Break"):"Scheduled";head.append(titleWrap,state);
       const meta=document.createElement("small");meta.textContent=day(plan.startAt)+" · "+fmt(plan.startAt)+" · "+mins(total/60000)+" focus";
       const bar=document.createElement("div");bar.className="task-plan-progress";const fill=document.createElement("i");fill.style.width=(total?complete/total*100:0)+"%";bar.append(fill);
       const detail=document.createElement("p");detail.className="task-plan-detail";
       if(active){const left=Math.max(0,Math.ceil((active.end-now)/1000));detail.textContent=(active.kind==="work"?"Focus":"Break")+" · "+String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0")+" remaining";}
       else if(next)detail.textContent=(next.kind==="work"?"Next focus ":"Next break ")+fmt(next.start);
-      else detail.textContent=complete>=total?"All focus sessions completed.":"Waiting for the next interval.";
+      else detail.textContent="Waiting for the next interval.";
       const segments=document.createElement("div");segments.className="task-segments";
       plan.intervals.forEach(i=>{const s=document.createElement("span");s.className="task-segment "+i.kind+(i.status==="done"?" done":"");s.title=(i.kind==="work"?"Focus":"Break")+" · "+fmt(i.start)+"–"+fmt(i.end);segments.append(s);});
       const controls=document.createElement("div");controls.className="task-plan-controls";
