@@ -441,24 +441,50 @@ $('form').onsubmit = e => {
   if (!same) delete state.quiet[item.id];
   const isNew = !old;
   const guard = window.TemporaScheduleGuard;
-  const proposed = [{id:item.id,title:item.title,start:item.start,end:item.end,kind:item.flexible?'task':'fixed task'}];
+  const proposed = [{id:item.id,title:item.title,start:item.start,end:item.end,kind:item.flexible?'task':'fixed appointment'}];
   const conflicts = guard ? guard.conflicts(proposed,{excludeTaskId:item.id}) : [];
   if (conflicts.length) {
     const details = guard.describe(conflicts);
-    if (!item.flexible) {
-      if (!confirm('Fixed appointment conflict:\\n\\n'+details+'\\n\\nTempora will not move a fixed appointment. Save this overlap anyway?')) return;
-    } else {
-      const next = guard.nearestStart(proposed,{excludeTaskId:item.id});
-      const choice = confirm('Scheduling conflict:\\n\\n'+details+'\\n\\nPress OK to move this task to the nearest available time ('+(next ? hhmm(next) : 'no free slot found')+'). Press Cancel to choose whether to keep the overlap.');
-      if (choice) {
-        if (!next) { alert('Tempora could not find a free slot automatically. Please change the time.'); return; }
-        const duration=item.end-item.start; item.start=next; item.end=next+duration; $('start').value=hhmm(item.start);
-      } else if (!confirm('Save anyway and deliberately keep this overlap? You will see the conflict on your day timeline.')) return;
-    }
+    const next = guard.nearestStart(proposed,{excludeTaskId:item.id});
+    $('scheduleConflictIntro').textContent = item.flexible
+      ? 'This task overlaps something already planned. Here is the next free slot.'
+      : 'This fixed appointment overlaps something already planned. Tempora will not move your other commitments.';
+    $('scheduleConflictDetails').textContent = details;
+    $('scheduleConflictTime').textContent = next ? fmt(next)+' – '+fmt(next+(item.end-item.start)) : 'No free slot found today';
+    $('scheduleConflictUse').hidden = !next;
+    $('scheduleConflictUse').textContent = item.flexible ? 'Move to suggested time' : 'Set fixed time here';
+    $('scheduleConflictNote').textContent = next
+      ? 'Only this task will move. Your other tasks and Focus Sessions stay where they are.'
+      : 'Try a different time or shorten the task to find a free slot.';
+    $('scheduleConflict').showModal();
+    return;
   }
   state.items = state.items.filter(i => i.id !== item.id).concat(item);
   $('editor').close(); commit();
   if (isNew && item.flexible && item.alert) window.dispatchEvent(new Event('tempora-notifications-needed'));
+};
+$('scheduleConflictUse').onclick = () => {
+  const guard = window.TemporaScheduleGuard;
+  const title = $('title').value.trim();
+  const old = editing && find(editing);
+  const same = old && hhmm(old.start) === $('start').value &&
+    Math.max(1, Math.round((old.end - old.start) / 60000)) === Number($('length').value);
+  const start = same ? old.start : at($('start').value);
+  const end = same ? old.end : start + Number($('length').value) * 60000;
+  const proposed = [{id:editing || 'new-task',title,start,end,kind:$('type').value==='fixed'?'fixed appointment':'task'}];
+  const next = guard ? guard.nearestStart(proposed,{excludeTaskId:editing || 'new-task'}) : null;
+  if (!next) return;
+  $('start').value = hhmm(next);
+  $('scheduleConflict').close();
+  $('form').requestSubmit();
+};
+$('scheduleConflictEdit').onclick = () => {
+  $('scheduleConflict').close();
+  $('start').focus();
+};
+$('scheduleConflictCancel').onclick = () => {
+  $('scheduleConflict').close();
+  $('editor').close();
 };
 $('cancel').onclick = () => $('editor').close();
 $('remove').onclick = () => { state.items = state.items.filter(i => i.id !== editing); $('editor').close(); commit(); };
