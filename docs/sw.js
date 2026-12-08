@@ -1,5 +1,5 @@
 // Network first, so updates arrive; cache keeps the app opening offline.
-const CACHE = 'tempora-v27';
+const CACHE = 'tempora-v28';
 const FILES = ['./', 'index.html', 'engine.js?v=9', 'schedule-guard.js?v=2', 'app.js?v=28', 'task-scheduler.js?v=7', 'favicon.svg', 'site.webmanifest', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(
