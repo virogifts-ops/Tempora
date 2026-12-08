@@ -215,6 +215,25 @@ header img{
   flex:0 0 44px;
   padding:8px;
 }
+
+/* Settings remains a generous tap target, but visually is only an icon. */
+#settingsOpen{
+  appearance:none;
+  -webkit-appearance:none;
+  border:0!important;
+  outline-offset:4px;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  padding:8px!important;
+}
+#settingsOpen:focus-visible{
+  outline:2px solid #50775a;
+  outline-offset:3px;
+  border-radius:6px!important;
+}
 </style>
 </head>
 <body>
