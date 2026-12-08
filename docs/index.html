@@ -15,6 +15,26 @@
 <style>
 *{box-sizing:border-box;touch-action:pan-x pan-y}html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:hidden}[hidden]{display:none!important}
 body{margin:0;background:#F2F2ED;color:#1C1C1C;font:17px/1.4 -apple-system,system-ui,sans-serif}
+
+/* Tempora: restrained Liquid Glass surfaces. Keep task colours and controls legible. */
+:root{--glass-bg:rgba(255,255,252,.70);--glass-line:rgba(255,255,255,.78);--glass-shadow:0 8px 24px rgba(37,48,38,.07);--glass-blur: saturate(145%) blur(16px)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  header{background:rgba(242,242,237,.76);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:1px solid rgba(255,255,255,.58);border-radius:18px;padding:7px 10px;box-shadow:0 5px 18px rgba(37,48,38,.06)}
+  #dayView{background:rgba(242,242,237,.78);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+  section,.item,dialog{background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow)}
+  #now,#taskScheduler,.task-plan{border-color:rgba(255,255,255,.82);box-shadow:0 7px 22px rgba(37,48,38,.055),inset 0 1px rgba(255,255,255,.9)}
+  #settingsOpen{background:rgba(255,255,255,.48)!important;border:1px solid rgba(255,255,255,.78)!important;border-radius:13px;box-shadow:0 4px 14px rgba(37,48,38,.07)!important;-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+  dialog{background:rgba(250,250,246,.88);border:1px solid rgba(255,255,255,.9);box-shadow:0 18px 55px rgba(20,28,21,.20)}
+}
+button{transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+button:not(:disabled):active{transform:translateY(1px)}
+.compact-add,.compact-done,.primary{box-shadow:0 3px 9px rgba(47,75,54,.13)}
+.compact-add{background:#4F7355;color:#F2F2ED;border-color:#4F7355}
+#card{background:linear-gradient(145deg,#557c5c,#3f6048);border-color:rgba(255,255,255,.28);box-shadow:0 10px 25px rgba(37,66,43,.18)}
+.task-plan{background:rgba(255,255,252,.62)}
+#dayView{border-bottom-color:rgba(180,183,171,.42)}
+@media(prefers-reduced-motion:reduce){button{transition:none}button:not(:disabled):active{transform:none}}
+
 main{max-width:32rem;margin:auto;padding:calc(env(safe-area-inset-top) + 88px) 16px calc(env(safe-area-inset-bottom) + 32px)}
 header{position:fixed;top:env(safe-area-inset-top);left:50%;transform:translateX(-50%);width:min(calc(100% - 32px),32rem);z-index:100;display:flex;gap:10px;align-items:center;background:#F2F2ED;padding:8px 0;min-height:56px}header img{width:36px;height:36px}h1{margin:0;font-size:24px}#settingsOpen{margin-left:auto;width:44px;padding:8px;font-size:22px;line-height:1}#settingsDialog{max-height:88dvh;overflow:auto;padding:20px}#settingsDialog h2{margin:0 0 14px}#settingsDialog h3{margin:18px 0 6px}#settingsDialog p{margin:6px 0 12px}#settingsDialog .settingsSection{padding:12px 0;border-top:1px solid #e3e3df}#settingsClose{float:right}#settingsStatus{margin-top:8px}
 h2{margin:4px 0 8px;font-size:20px}h3{margin:24px 0 8px}small{display:block;color:#666}
@@ -71,7 +91,24 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 #dailyReport li{margin:5px 0}
 #dailyReport .row{margin-top:12px}
 #dailyReport button{flex:1}
-#welcome{padding:24px}#welcome h2{margin:0 0 10px;font-size:25px}#welcome p{color:#555}#welcome .row{margin-top:16px}#welcome .row button{flex:1}#welcomeSkip{margin-top:8px}</style>
+#welcome{padding:24px}#welcome h2{margin:0 0 10px;font-size:25px}#welcome p{color:#555}#welcome .row{margin-top:16px}#welcome .row button{flex:1}#welcomeSkip{margin-top:8px}
+/* Liquid Glass finish: override the app's base surfaces without changing layout or behaviour. */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  header{background:rgba(242,242,237,.78);border:1px solid rgba(255,255,255,.72);border-radius:18px;padding:8px 10px;box-shadow:0 5px 18px rgba(37,48,38,.06);-webkit-backdrop-filter:saturate(145%) blur(16px);backdrop-filter:saturate(145%) blur(16px)}
+  #dayView{background:rgba(242,242,237,.82);border-bottom-color:rgba(180,183,171,.38);-webkit-backdrop-filter:saturate(145%) blur(16px);backdrop-filter:saturate(145%) blur(16px)}
+  #now,#taskScheduler,.task-plan,.item{background:rgba(255,255,252,.78);border:1px solid rgba(255,255,255,.9);box-shadow:0 7px 22px rgba(37,48,38,.06),inset 0 1px rgba(255,255,255,.9);-webkit-backdrop-filter:saturate(140%) blur(12px);backdrop-filter:saturate(140%) blur(12px)}
+  #settingsOpen{background:rgba(255,255,255,.48)!important;border:1px solid rgba(255,255,255,.72)!important;border-radius:13px;box-shadow:0 4px 14px rgba(37,48,38,.07)!important;-webkit-backdrop-filter:saturate(145%) blur(14px);backdrop-filter:saturate(145%) blur(14px)}
+  dialog{background:rgba(250,250,246,.92);border:1px solid rgba(255,255,255,.92);box-shadow:0 18px 55px rgba(20,28,21,.20);-webkit-backdrop-filter:saturate(145%) blur(18px);backdrop-filter:saturate(145%) blur(18px)}
+}
+#card{background:#4F7355;color:#F2F2ED;box-shadow:0 9px 24px rgba(37,66,43,.16)}
+.task-plan{background:rgba(255,255,252,.72)}
+.compact-add{background:#4F7355;color:#F2F2ED;border:1px solid #4F7355;border-radius:9px;box-shadow:0 3px 9px rgba(47,75,54,.13)}
+button{transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+button:not(:disabled):active{transform:translateY(1px)}
+@media(prefers-reduced-motion:reduce){button{transition:none}button:not(:disabled):active{transform:none}}
+@media(prefers-reduced-transparency:reduce){header,#dayView,#now,#taskScheduler,.task-plan,.item,#settingsOpen,dialog{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:#F2F2ED}}
+
+</style>
 </head>
 <body>
 <main>
@@ -88,7 +125,7 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 <ul id="list"></ul>
 
 <section id="taskScheduler" aria-labelledby="taskSchedulerTitle">
-<div class="section-heading"><h2 id="taskSchedulerTitle">Focus Sessions</h2><button type="button" id="taskAdd" class="compact-create">Create</button></div>
+<div class="section-heading"><h2 id="taskSchedulerTitle">Focus Sessions</h2><button type="button" id="taskAdd" class="primary compact-add" aria-label="Create focus session" title="Create focus session">+</button></div>
 <p>Plan focused work intervals with scheduled breaks. Tempora tracks your sessions and reminds you when it is time to switch.</p>
 <div id="taskPlanList"></div>
 <p id="taskEmpty">No focus plans yet.</p>
