@@ -29,7 +29,7 @@ ol{padding-left:20px}ol li{margin-bottom:8px}#phoneTopic{margin-top:6px;font-siz
 .compact-done{border:1px solid #4F7355;border-radius:9px;background:#4F7355;color:#F2F2ED;font-weight:600;min-height:32px;padding:4px 14px;box-shadow:none}
 .compact-create{border:1px solid #4F7355;border-radius:9px;color:#4F7355;background:transparent;font-weight:600}
 .today-heading{margin:14px 0 6px}.today-heading h3{margin:0}
-.compact-add{min-height:34px;padding:5px 14px;font-size:14px;line-height:1.2;border-radius:9px;white-space:nowrap;flex:0 0 auto}
+.compact-add{width:34px;height:34px;min-height:34px;padding:0;font-size:24px;line-height:1;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;flex:0 0 auto;background:#4F7355;color:#F2F2ED;border:1px solid #4F7355}
 #empty{margin:5px 0 10px}
 #now .bar{height:10px;border-radius:7px}#now>p{margin:6px 0 0;font-size:14px}
 #taskScheduler{padding:13px;margin-top:14px}#taskScheduler>p{margin:6px 0 10px;font-size:14px}
@@ -83,7 +83,7 @@ fieldset{min-width:0;border:1px solid #ccc;border-radius:12px;margin:0 0 8px}
 
 
 <section id="card" aria-live="polite" hidden></section>
-<div class="section-heading today-heading"><h3>Today</h3><button id="add" class="primary compact-add">Add task</button></div>
+<div class="section-heading today-heading"><h3>Tasks</h3><button id="add" class="primary compact-add" aria-label="Add task" title="Add task">+</button></div>
 <p id="empty">Nothing here yet. Tap <b>Add task</b> to put in something you plan to do today, or <b>Try sample day</b> to practise.</p>
 <ul id="list"></ul>
 
@@ -191,7 +191,7 @@ addEventListener('error', e => { const c = document.getElementById('crash'); c.h
 </script>
 <script src="engine.js?v=9"></script>
 <script src="schedule-guard.js?v=2"></script>
-<script src="app.js?v=31"></script>
+<script src="app.js?v=32"></script>
 <script src="task-scheduler.js?v=8"></script>
 <script>
 (() => {
