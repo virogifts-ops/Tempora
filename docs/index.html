@@ -140,6 +140,47 @@ h2,h3,.section-heading h2,.section-heading h3{color:var(--forest-ink)}
   #dayViewTrack .day-view-now:before{box-shadow:none}
 }
 
+
+/* Forest-glass polish: restrained green reflections, clear Focus Sessions hierarchy. */
+:root{
+  --forest-glass:rgba(224,235,222,.32);
+  --forest-glass-edge:rgba(255,255,255,.88);
+  --forest-glass-shadow:0 8px 24px rgba(38,61,48,.075);
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  header{background:linear-gradient(125deg,rgba(255,255,255,.78),rgba(224,235,222,.38));border-color:var(--forest-glass-edge);box-shadow:var(--forest-glass-shadow),inset 0 1px rgba(255,255,255,.92)}
+  #dayView{background:linear-gradient(105deg,rgba(244,247,239,.88),rgba(226,236,223,.48));}
+  #now{background:linear-gradient(135deg,rgba(255,255,252,.88),var(--forest-glass));border-color:rgba(255,255,255,.94);box-shadow:0 8px 22px rgba(38,61,48,.07),inset 0 1px rgba(255,255,255,.95)}
+  #taskScheduler{background:linear-gradient(145deg,rgba(235,242,232,.76),rgba(255,255,252,.78));border-color:rgba(255,255,255,.92);box-shadow:0 8px 24px rgba(38,61,48,.065),inset 0 1px rgba(255,255,255,.94)}
+  .task-plan{background:linear-gradient(135deg,rgba(255,255,252,.88),rgba(229,238,226,.56));border-color:rgba(255,255,255,.96);box-shadow:0 5px 16px rgba(38,61,48,.055),inset 0 1px rgba(255,255,255,.95)}
+}
+#taskScheduler{border:1px solid rgba(54,88,68,.13);border-radius:18px}
+#taskScheduler .section-heading h2{color:var(--forest-ink)}
+.task-plan{position:relative;overflow:hidden;border-left:3px solid rgba(54,88,68,.38)}
+.task-plan:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#365844,#91A58B);opacity:.75;pointer-events:none}
+.task-plan-heading strong{color:#294333}
+.task-plan-detail{color:#465d4b}
+.task-plan-meta,.task-plan small{color:#66786a}
+.task-plan-progress{background:rgba(54,88,68,.12)}
+.task-plan-progress i{background:linear-gradient(90deg,#365844,#587b60)}
+.task-segment.work{background:#365844}
+.task-segment.break{background:#cbd7c8}
+.task-plan-active{background:linear-gradient(135deg,rgba(226,238,224,.94),rgba(248,250,245,.88));border-color:rgba(54,88,68,.24);box-shadow:0 8px 20px rgba(38,61,48,.09),inset 0 1px rgba(255,255,255,.95)}
+#dayViewTrack .day-view-now{background:#294333;box-shadow:0 0 0 1px rgba(41,67,51,.10),0 0 9px rgba(54,88,68,.22)}
+#dayViewTrack .day-view-now:before{background:#294333;box-shadow:0 0 0 3px rgba(54,88,68,.13),0 0 9px rgba(54,88,68,.16)}
+/* A brief, quiet completion acknowledgement; no persistent extra UI. */
+.task-completed-flash .item{animation:task-complete-glow 850ms ease-out both}
+.task-completed-flash .item:after{content:"✓";color:#365844;font-size:17px;font-weight:750;line-height:1;flex:0 0 auto;animation:task-complete-tick 850ms ease-out both}
+@keyframes task-complete-glow{
+  0%{background:rgba(218,235,216,.98);box-shadow:inset 0 0 0 1px rgba(54,88,68,.22)}
+  100%{background:rgba(255,255,252,.78);box-shadow:0 7px 22px rgba(37,48,38,.06),inset 0 1px rgba(255,255,255,.9)}
+}
+@keyframes task-complete-tick{0%{opacity:0;transform:scale(.72)}28%{opacity:1;transform:scale(1.08)}100%{opacity:.82;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){
+ .task-completed-flash .item,.task-completed-flash .item:after{animation:none}
+ .task-completed-flash .item:after{opacity:1}
+}
+
 </style>
 </head>
 <body>

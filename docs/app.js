@@ -131,7 +131,15 @@ function el(tag, props = {}, ...kids) {
 const button = (text, onclick, className = '') => el('button', { type: 'button', textContent: text, onclick, className });
 const find = id => state.items.find(i => i.id === id);
 function commit() { save(); render(); }
-function markDone(id) { const b = find(id); if (b) b.done = true; commit(); }
+let recentlyCompletedId = null;
+function markDone(id) {
+  const b = find(id);
+  if (!b || b.done) return;
+  b.done = true;
+  recentlyCompletedId = id;
+  commit();
+  recentlyCompletedId = null;
+}
 
 function apply(proposal) {
   const now = Date.now();
@@ -326,7 +334,7 @@ function renderList() {
   const list = $('list'); list.replaceChildren();
   for (const i of [...state.items].sort(byStart)) {
     const status = i.done ? 'Done' : i.didNotFit ? 'Did not fit' : i.flexible ? `Flexible · ${i.priority}` : 'Fixed';
-    const row = el('li', { className: 'swipe' }, el('span', { className: 'back', textContent: 'Delete', ariaHidden: 'true' }),
+    const row = el('li', { className: 'swipe' + (i.id === recentlyCompletedId ? ' task-completed-flash' : '') }, el('span', { className: 'back', textContent: 'Delete', ariaHidden: 'true' }),
       button('', () => openEditor(i.id), 'item'));
     list.append(row);
     makeSwipeable(row, i.id);
