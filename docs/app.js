@@ -352,9 +352,58 @@ function renderList() {
     `Did not fit ${blocks.filter(b => !b.done && b.didNotFit).length}. Re-plans accepted ${count('replanAccepted')}, dismissed ${count('replanDismissed')}.`;
 }
 
+let dayDrag = false;
+const hm = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+// Drag a block along the timeline to move it. Snaps to 5 minutes and never moves into the past.
+function attachDrag(node, ref, t0, span, track) {
+  node.classList.add('draggable');
+  node.onpointerdown = ev => {
+    if (ev.button > 0) return;
+    const x0 = ev.clientX, width = track.getBoundingClientRect().width || 1;
+    const label = $('dayViewDate'), saved = label.textContent, left0 = parseFloat(node.style.left);
+    let moved = false, delta = 0;
+    node.setPointerCapture(ev.pointerId);
+    node.onpointermove = e => {
+      if (!moved && Math.abs(e.clientX - x0) < 5) return;
+      moved = dayDrag = true;
+      let d = Math.round((e.clientX - x0) / width * span / 300000) * 300000;
+      d = Math.max(d, Math.floor(Date.now() / 60000) * 60000 - ref.start);
+      d = Math.min(d, new Date(ref.start).setHours(24, 0, 0, 0) - ref.end);
+      delta = d;
+      node.classList.add('dragging');
+      node.style.left = (left0 + d / span * 100) + '%';
+      label.textContent = `${ref.title} ${hm(ref.start + d)}–${hm(ref.end + d)}`;
+    };
+    const finish = e => {
+      node.onpointermove = node.onpointerup = node.onpointercancel = null;
+      label.textContent = saved; dayDrag = false;
+      if (moved && delta && e.type === 'pointerup') moveBlock(ref, delta); else render();
+    };
+    node.onpointerup = node.onpointercancel = finish;
+  };
+}
+function moveBlock(ref, d) {
+  if (ref.type === 'item') {
+    const it = find(ref.id);
+    if (it) { it.start += d; it.end += d; }
+    return commit();
+  }
+  try {
+    const plans = JSON.parse(localStorage.getItem('tempora.taskPlans.v1')) || [];
+    const plan = plans.find(p => p.id === ref.planId), iv = plan && plan.intervals.find(i => i.id === ref.id);
+    if (iv) {
+      iv.start += d; iv.end += d;
+      const next = plan.intervals.filter(i => i.status !== 'done').sort((a, b) => a.start - b.start)[0];
+      if (next) plan.startAt = next.start;
+      localStorage.setItem('tempora.taskPlans.v1', JSON.stringify(plans));
+      window.dispatchEvent(new Event('tempora-task-plans-saved'));
+    }
+  } catch (e) {}
+  render();
+}
 function renderDayView(now) {
   const track = $('dayViewTrack');
-  if (!track) return;
+  if (!track || dayDrag) return;
   track.replaceChildren();
   const today = new Date(now);
   $('dayViewDate').textContent = today.toLocaleDateString([], {weekday:'short', day:'numeric', month:'short'});
@@ -369,13 +418,13 @@ function renderDayView(now) {
   const blocks = [];
   for (const item of state.items) {
     const s = Math.max(start.getTime(), item.start), e = Math.min(end.getTime(), item.end);
-    if (e > s) blocks.push({s,e,title:item.title,kind:item.flexible?'flexible':'fixed',done:item.done,lane:0,colour:taskColour(item.id)});
+    if (e > s) blocks.push({s,e,title:item.title,kind:item.flexible?'flexible':'fixed',done:item.done,lane:0,colour:taskColour(item.id),drag:item.done?null:{type:'item',id:item.id,title:item.title,start:item.start,end:item.end}});
   }
   try {
     const plans = JSON.parse(localStorage.getItem('tempora.taskPlans.v1')) || [];
     for (const plan of plans) for (const interval of (plan.intervals || [])) {
       const s = Math.max(start.getTime(), interval.start), e = Math.min(end.getTime(), interval.end);
-      if (e > s) blocks.push({s,e,title:plan.title,kind:interval.kind==='break'?'break':'focus',done:interval.status==='done',lane:1,colour:taskColour(plan.id)});
+      if (e > s) blocks.push({s,e,title:plan.title,kind:interval.kind==='break'?'break':'focus',done:interval.status==='done',lane:1,colour:taskColour(plan.id),drag:interval.status==='done'?null:{type:'interval',planId:plan.id,id:interval.id,title:plan.title,start:interval.start,end:interval.end}});
     }
   } catch (e) {}
   const make = (tag, cls, txt) => { const n=document.createElement(tag); n.className=cls; if(txt)n.textContent=txt; return n; };
@@ -390,6 +439,7 @@ function renderDayView(now) {
     node.style.width=Math.max(1,(b.e-b.s)/span*100)+'%';
     node.style.top=(b.lane*26+3)+'px';
     node.title=b.title+' · '+new Date(b.s).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'–'+new Date(b.e).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    if (b.drag) attachDrag(node, b.drag, start.getTime(), span, track);
     track.append(node);
   }
   const current=now;

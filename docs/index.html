@@ -275,6 +275,8 @@ header img{
   #dayView{backdrop-filter:none;-webkit-backdrop-filter:none;background:#F2F2ED!important}
   #dayViewTrack{background:#eef1e9!important}
 }
+/* Drag blocks along the timeline */
+.day-view-block.draggable{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.day-view-block.dragging{cursor:grabbing;z-index:6;opacity:.88;box-shadow:0 4px 12px rgba(25,45,31,.35)}
 </style>
 </head>
 <body>
@@ -414,7 +416,7 @@ addEventListener('error', e => { const c = document.getElementById('crash'); c.h
 </script>
 <script src="engine.js?v=10"></script>
 <script src="schedule-guard.js?v=2"></script>
-<script src="app.js?v=33"></script>
+<script src="app.js?v=34"></script>
 <script src="task-scheduler.js?v=9"></script>
 <script>
 (() => {
