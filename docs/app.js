@@ -354,6 +354,15 @@ function renderList() {
 
 let dayDrag = false;
 const hm = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+// Everything else on the day, so a dragged block can stop at its neighbours instead of overlapping.
+function othersFor(ref) {
+  const out = state.items.filter(i => !(ref.type === 'item' && i.id === ref.id)).map(i => ({ s: i.start, e: i.end }));
+  try {
+    for (const plan of JSON.parse(localStorage.getItem('tempora.taskPlans.v1')) || [])
+      for (const iv of plan.intervals || []) if (!(ref.type === 'interval' && iv.id === ref.id)) out.push({ s: iv.start, e: iv.end });
+  } catch (e) {}
+  return out;
+}
 // Drag a block along the timeline to move it. Snaps to 5 minutes and never moves into the past.
 function attachDrag(node, ref, t0, span, track) {
   node.classList.add('draggable');
@@ -362,6 +371,12 @@ function attachDrag(node, ref, t0, span, track) {
     const x0 = ev.clientX, width = track.getBoundingClientRect().width || 1;
     const label = $('dayViewDate'), saved = label.textContent, left0 = parseFloat(node.style.left);
     let moved = false, delta = 0;
+    // Room to move: back to the end of the previous block, forward to the start of the next one.
+    let lo = -Infinity, hi = Infinity;
+    for (const o of othersFor(ref)) {
+      if (o.e <= ref.start) lo = Math.max(lo, o.e - ref.start);
+      else if (o.s >= ref.end) hi = Math.min(hi, o.s - ref.end);
+    }
     node.setPointerCapture(ev.pointerId);
     node.onpointermove = e => {
       if (!moved && Math.abs(e.clientX - x0) < 5) return;
@@ -369,6 +384,7 @@ function attachDrag(node, ref, t0, span, track) {
       let d = Math.round((e.clientX - x0) / width * span / 300000) * 300000;
       d = Math.max(d, Math.floor(Date.now() / 60000) * 60000 - ref.start);
       d = Math.min(d, new Date(ref.start).setHours(24, 0, 0, 0) - ref.end);
+      d = Math.min(Math.max(d, lo), hi);
       delta = d;
       node.classList.add('dragging');
       node.style.left = (left0 + d / span * 100) + '%';
