@@ -580,7 +580,6 @@ addEventListener('error', e => { const c = document.getElementById('crash'); c.h
   window.addEventListener("pageshow", safeSync);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) safeSync(); });
   safeSync();
-  setInterval(safeSync, 60000);
   const openEvent = new URL(location.href).searchParams.get("event");
   if (openEvent) {
     setTimeout(() => {
