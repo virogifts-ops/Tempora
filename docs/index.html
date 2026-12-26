@@ -568,11 +568,27 @@ addEventListener('error', e => { const c = document.getElementById('crash'); c.h
     if (key === STATE_KEY) window.dispatchEvent(new Event("tempora-state-saved"));
   };
   let syncing = false;
+  let syncAgain = false;
+  let retryTimer = 0;
+  let retryDelay = 30000;
   const safeSync = async () => {
-    if (syncing || !localStorage.getItem(DEVICE_KEY)) return;
+    if (!localStorage.getItem(DEVICE_KEY)) return;
+    if (syncing) { syncAgain = true; return; }
+    if (retryTimer) { clearTimeout(retryTimer); retryTimer = 0; }
     syncing = true;
-    try { await sync(); } catch (error) { status("Schedule sync issue: " + error.message); }
-    finally { syncing = false; }
+    try {
+      await sync();
+      retryDelay = 30000;
+    } catch (error) {
+      status("Schedule sync issue: " + error.message);
+      if (!document.hidden) {
+        retryTimer = setTimeout(() => { retryTimer = 0; safeSync(); }, retryDelay);
+        retryDelay = Math.min(retryDelay * 2, 15 * 60 * 1000);
+      }
+    } finally {
+      syncing = false;
+      if (syncAgain) { syncAgain = false; setTimeout(safeSync, 0); }
+    }
   };
   window.addEventListener("tempora-state-saved", safeSync);
   window.addEventListener("tempora-task-plans-saved", safeSync);
